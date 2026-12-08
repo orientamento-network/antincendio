@@ -1,7 +1,7 @@
 /* Sicurtech Antincendio · collegamento a Supabase (condiviso da tutte le pagine)
    SB_URL e SB_KEY sono pubblici: la protezione dei dati è fatta dalle regole del database. */
-window.SB_URL = 'https://INSERIRE-PROGETTO.supabase.co';
-window.SB_KEY = 'INSERIRE-CHIAVE-PUBBLICA';
+window.SB_URL = 'https://fniomzznbivlmqjhtyan.supabase.co';
+window.SB_KEY = 'sb_publishable_iuFW2kIuO0mi7KPO8Aj1FQ_lP6KqloN';
 window.SB = window.supabase.createClient(SB_URL, SB_KEY, {
   auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'implicit' }
 });
