@@ -21,8 +21,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 </style></head><body>
 
 <style>
+:root{--W:1480px}
 .top{padding:18px max(4vw,16px) 0}
-.topbar{max-width:1240px;margin:0 auto;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.topbar{max-width:var(--W);margin:0 auto;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
 .brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:var(--ink);flex:none}
 .brand img{height:36px;width:auto;display:block}
 .bsep{width:1px;height:24px;background:var(--line)}
@@ -33,10 +34,16 @@ nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 13px;border-ra
 nav a:not(.on):hover{color:var(--redt)}
 nav a.on{color:#fff}
 .who{display:flex;align-items:center;gap:8px;font-size:14px;margin-left:auto;color:var(--mut)}
+.acc{display:inline-flex;align-items:center;gap:10px;padding:5px 16px 5px 5px;border-radius:40px;background:var(--card);box-shadow:var(--sh);color:var(--ink);text-decoration:none;font-size:14px;white-space:nowrap;transition:box-shadow .2s}.acc:hover{color:var(--redt)}.acc.on{box-shadow:0 0 0 2px var(--red)}
+.acc i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-weight:500;font-size:13px;letter-spacing:.04em}
+@media(min-width:1201px){#nav{margin-inline:auto}.who{margin-left:0}}
+@media(max-width:1380px){.acc{padding-right:5px}.acc span{display:none}}
+.accf .fl{margin-bottom:14px}.accf .btns{margin-top:6px}
+.prof{display:flex;align-items:center;gap:18px}.prof i{font-style:normal;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;font-size:22px;font-weight:500;flex:none}
 .who select{background:var(--dk);border:0;border-radius:30px;padding:0 16px;color:#fff;min-height:44px}
 .who select option{color:#111;background:#fff}
 @media(max-width:1200px){nav{order:3;width:100%}}@media(max-width:600px){.brand .bsep,.brand .eyb{display:none}.brand img{height:30px}}
-#banner{display:none;max-width:1240px;margin:14px auto 0;padding:10px 18px;border-radius:30px;background:var(--card);box-shadow:var(--sh);font-size:14px;color:var(--mut)}
+#banner{display:none;max-width:var(--W);margin:14px auto 0;padding:10px 18px;border-radius:30px;background:var(--card);box-shadow:var(--sh);font-size:14px;color:var(--mut)}
 #banner.on{display:block}
 .bwrap{padding:0 max(4vw,16px)}
 .eyb2{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);background:var(--card);padding:7px 14px;border-radius:30px;margin-bottom:14px;box-shadow:var(--sh)}
@@ -55,7 +62,7 @@ main a{color:var(--ink)}main a:hover{color:var(--redt)}
 <div class="bwrap"><div id="banner" role="status"></div></div>
 
 <style>
-.wrap{max-width:1240px;margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 80px}
+.wrap{max-width:calc(var(--W) + 2*max(4vw,16px));margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 80px}
 .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}
 .head p{margin:6px 0 0}
 .card{background:var(--card);border-radius:24px;padding:22px;margin-bottom:18px;box-shadow:var(--sh)}
@@ -344,11 +351,11 @@ function render(){
  {const nv=$('#nav'),key=role()+'|'+NAV[role()].map(x=>x[0]).join();if(nv.dataset.key!==key){nv.dataset.key=key;nv.innerHTML='<span class="ind" aria-hidden="true"></span>'+NAV[role()].map(([k,l])=>`<a href="#${k}" data-k="${k}">${l}${k==='richieste'?'<span class="nb" hidden></span>':''}</a>`).join('')}
   {const nb=nv.querySelector('.nb'),n=Object.values(S.richieste).filter(r=>r.stato==='nuova').length;if(nb){nb.textContent=n;nb.hidden=!n}}
   nv.querySelectorAll(':scope>a').forEach(x=>{const on=base===x.dataset.k||(x.dataset.k==='clienti'&&base==='cliente');x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});requestAnimationFrame(()=>indTo(nv,nv.querySelector(':scope>a.on'),true))}
- $('#who').innerHTML=window.SBX&&SBX.me?`<span class="whon">${esc(SBX.me.nome||SBX.me.email)}</span><button class="b3" data-a="esci">Esci</button>`:'';
+ $('#who').innerHTML=window.SBX&&SBX.me?`<a class="acc${base==='account'?' on':''}" href="#account" title="Il mio account"><i>${esc(iniz(SBX.me.nome||SBX.me.email))}</i><span>${esc(SBX.me.nome||SBX.me.email)}</span></a>`:'';
  const y=scrollY;
  MAIN.innerHTML=base==='cliente'?vCliente(v.slice(8)):(VIEWS[base]||VIEWS[uff()?'cruscotto':'oggi'])();
  MAIN.querySelectorAll('[data-seg]').forEach(c=>segTo(c,c.querySelector(':scope>button.on')));
- {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||'Antincendio')}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
+ {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||(base==='account'?'Account':'Antincendio'))}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
  scrollTo(0,y);
 }
 MAIN.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!MAIN.contains(document.activeElement))render()},0));
@@ -802,6 +809,21 @@ document.addEventListener('mousemove',e=>{if(tipEl&&tipEl.style.display==='block
 /* ---------- richieste dei clienti ---------- */
 let fRq='aperte';
 const RQS={nuova:['sc','Nuova'],'in lavorazione':['vic','In lavorazione'],chiusa:['ok','Chiusa']};
+const iniz=t=>{const w=String(t||'?').replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
+function vAccount(){const m=window.SBX&&SBX.me;if(!m)return '<div class="card empty"><p>Account non disponibile in anteprima.</p></div>';
+ const rl={admin:'Amministratore',tecnico:'Tecnico'}[m.ruolo]||m.ruolo;
+ return `<div class="head"><div><h1>Il mio account</h1><p class="mut">I tuoi dati di accesso al gestionale.</p></div><span class="sp"></span><button class="b2" data-a="esci">Esci</button></div>
+ <div class="grid2 accf"><div class="card"><div class="prof" style="margin-bottom:18px"><i>${esc(iniz(m.nome||m.email))}</i><div><h3 style="margin:0">${esc(m.nome||'—')}</h3><p class="mut" style="margin:2px 0 0">${esc(rl)} · ${esc(m.email)}</p></div></div>
+  <label class="fl" for="acN"><span>Nome e cognome</span><input id="acN" value="${esc(m.nome||'')}" autocomplete="name"></label>
+  <label class="fl" for="acE"><span>Email di accesso</span><input id="acE" value="${esc(m.email)}" disabled></label>
+  <p class="mut" style="font-size:13px;margin:0 0 14px">Per cambiare l’email di accesso chiedi a un amministratore di reinvitarti con il nuovo indirizzo.</p>
+  <div class="btns"><button class="b" data-a="acc-nome">Salva nome</button></div></div>
+ <div class="card"><h3>Cambia password</h3><p class="mut" style="font-size:14px">Almeno 8 caratteri, con lettere e numeri.</p>
+  <label class="fl" for="acP1"><span>Nuova password</span><input id="acP1" type="password" autocomplete="new-password"></label>
+  <label class="fl" for="acP2"><span>Ripeti la nuova password</span><input id="acP2" type="password" autocomplete="new-password"></label>
+  <div class="btns"><button class="b" data-a="acc-pw">Cambia password</button></div></div></div>`}
+async function accNome(){const n=$('#acN').value.trim();if(n.length<2)return toast('Scrivi nome e cognome');try{await SBX.salvaNome(n);toast('Nome aggiornato');render()}catch(e){toast(e.message||'Non salvato')}}
+async function accPw(){const a=$('#acP1').value,b=$('#acP2').value;if(a.length<8||!/[a-z]/i.test(a)||!/\d/.test(a))return toast('Almeno 8 caratteri, con lettere e numeri');if(a!==b)return toast('Le due password non coincidono');try{await SBX.password(a);$('#acP1').value=$('#acP2').value='';toast('Password cambiata')}catch(e){toast(e.message||'Password non cambiata')}}
 function vRichieste(){const all=Object.entries(S.richieste).sort((a,b)=>String(b[1].creata).localeCompare(String(a[1].creata)));
  const l=all.filter(([,r])=>fRq==='tutte'||(fRq==='aperte'?r.stato!=='chiusa':r.stato===fRq)),nuove=all.filter(([,r])=>r.stato==='nuova').length;
  return `<div class="head"><div><h1>${nuove?`${nuove} ${nuove===1?'richiesta nuova':'richieste nuove'} dai clienti`:'Richieste dei clienti'}</h1><p class="mut">Segnalazioni e richieste di intervento inviate dall’area clienti.</p></div></div>
@@ -924,7 +946,7 @@ async function magCsv(){const g=giac(),rows=[['Codice','Articolo','Categoria','U
  const csv='﻿'+rows.map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\r\n');
  try{await dl.save({filename:'Giacenze magazzino '+it(today()).replace(/\//g,'-')+'.csv',data:csv,mimeType:'text/csv'});toast('File scaricato')}catch(_){toast('Download non completato')}}
 
-const VIEWS={richieste:vRichieste,analisi:vAnalisi,magazzino:vMagazzino,cruscotto:vCruscotto,oggi:vOggi,clienti:vClienti,agenda:vAgenda,interventi:vInterventi,rapportino:vRapportino,impostazioni:vImpostazioni};
+const VIEWS={account:vAccount,richieste:vRichieste,analisi:vAnalisi,magazzino:vMagazzino,cruscotto:vCruscotto,oggi:vOggi,clienti:vClienti,agenda:vAgenda,interventi:vInterventi,rapportino:vRapportino,impostazioni:vImpostazioni};
 
 /* ---------- eventi ---------- */
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
@@ -936,7 +958,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
- else if(a==='int')showInt(id);else if(a==='esci')SBX.esci();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')accForm(id,'cliente');else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
+ else if(a==='int')showInt(id);else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')accForm(id,'cliente');else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
  else if(a==='r-esito'){const r=R.righe[id];r.esito=r.esito===t.dataset.v?'':t.dataset.v;saveDraft();render()}
  else if(a==='r-all'){for(const k in R.righe)if(!R.righe[k].esito)R.righe[k].esito='conforme';saveDraft();render()}
  else if(a==='r-cancel'){if(!Object.values(R.righe).some(r=>r.esito)||await ask('Annullare il rapportino in corso? Gli esiti inseriti andranno persi.','Annulla rapportino')){R=null;clearDraft();location.hash='#'+(uff()?'cruscotto':'oggi')}}

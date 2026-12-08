@@ -155,6 +155,8 @@
     reinvia: (email, ruolo, cliente_id) => funzione({ azione: 'reinvia', email, ruolo, cliente_id }),
     rimuovi: (id) => funzione({ azione: 'rimuovi', id }),
     esci: async () => { await SB.auth.signOut(); location.href = '/'; },
+    salvaNome: async (nome) => { const { error } = await SB.from('profili').update({ nome }).eq('id', ME.id); if (error) throw new Error('Nome non salvato'); ME.nome = nome; NOMI[ME.id] = nome; ricarica('utenti'); ricarica('_profili'); },
+    password: async (pw) => { const { error } = await SB.auth.updateUser({ password: pw }); if (error) throw new Error(/different/i.test(error.message) ? 'La nuova password è uguale a quella attuale' : 'Password non cambiata: ' + error.message); },
   };
 
   // Il gestionale chiede le capacità con claude.use(nome): rispondiamo solo dopo aver verificato l'accesso
