@@ -90,6 +90,8 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 @media(min-width:601px){.imp .t th,.imp .t td{text-align:center}.imp .t th:first-child,.imp .t td:first-child{text-align:left}}.imp .t td .btns,.imp .t td>div{justify-content:center}
 .imp .card>h3{text-align:center}.imp .card>.head{text-align:left}.imp .card>.fl{margin-inline:auto;text-align:center}.imp .card>.fl input{text-align:center}
 .imp .card>label:has(#numLet){justify-content:center;flex-wrap:wrap}.imp .empty{text-align:center}
+fieldset.chk{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0 0 12px;width:100%}fieldset.chk legend{font-size:14px;color:var(--mut);padding:0 6px}
+.chg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 2px}.chg b{width:100%;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:500}.chg label{display:flex;align-items:center;gap:7px;font-size:15px;cursor:pointer;min-height:32px}.chg input{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0;flex:none;accent-color:var(--red)}.chg b{cursor:pointer}
 .imp .card .scroll+.btns{margin-top:20px}.imp .card .scroll+p.mut{margin-top:16px}.nx{display:inline-block;padding:1px 8px;margin:0 2px;border-radius:20px;background:var(--bg);border:1px solid var(--line);font-weight:500;font-size:14px;color:var(--ink)}.imp .card>label:has(#numLet)>span{line-height:2}
 .scroll{overflow-x:auto}
 .empty{padding:28px;text-align:center;color:var(--mut)}
@@ -325,14 +327,16 @@ function ask(msg,ok='Elimina'){return new Promise(res=>{$('#modal2').innerHTML=`
 function fieldH(f,v){const id='f_'+f.k;v=v??'';let i;
  if(f.t==='select')i=`<select name="${f.k}" id="${id}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
  else if(f.t==='textarea')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||3}">${esc(v)}</textarea>`;
+ else if(f.t==='checks'){const sel=new Set(Array.isArray(v)?v:String(v).split(',').filter(Boolean));
+  return `<fieldset class="fl chk" id="${id}"><legend>${esc(f.l)}</legend>${f.hint?`<p class="hint">${esc(f.hint)}</p>`:''}${f.groups.map(([g,opts])=>`<div class="chg"><b>${esc(g)}</b>${opts.map(([a,b])=>`<label><input type="checkbox" name="${f.k}" value="${esc(a)}"${sel.has(a)?' checked':''}> ${esc(b)}</label>`).join('')}</div>`).join('')}</fieldset>`}
  else i=`<input name="${f.k}" id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.t==='number'?` min="0" step="${f.step||1}" inputmode="decimal"`:''}${f.list?` list="dl_${f.k}" autocomplete="off"`:''}>${f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
  return `<label class="fl${f.half?' half':''}" for="${id}"><span>${esc(f.l)}${f.req?'&nbsp;*':''}</span>${i}</label>`}
 function form(title,fields,vals,onOK,opt={}){
  $('#modal').innerHTML=`<div class="ov" id="ov"><form class="dlg${opt.wide?' wide':''}" id="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${opt.pre||''}${fields.map(f=>fieldH(f,vals[f.k])).join('')}<div class="acts">${opt.del?'<button type="button" class="b3 danger" id="dlgDel">Elimina</button>':''}<span class="sp"></span><button type="button" class="b2" id="dlgX">Annulla</button><button class="b">${esc(opt.ok||'Salva')}</button></div></form></div>`;
- const F=$('#dlg');setTimeout(()=>F.querySelector('input,select,textarea')?.focus(),0);
+ const F=$('#dlg');setTimeout(()=>F.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),0);
  $('#dlgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
  if(opt.del)$('#dlgDel').onclick=async()=>{if(await ask(opt.delMsg||'Eliminare definitivamente?')){close();opt.del()}};
- F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)v[f.k]=(F.elements[f.k].value||'').trim();
+ F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)v[f.k]=f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
   for(const f of fields)if(f.req&&!v[f.k]){toast('Compila: '+f.l);F.elements[f.k].focus();return}
   close();try{await onOK(v)}catch(_){}}}
 const cliOpts=(blank)=>[...(blank?[['','— scegli il cliente —']]:[]),...Object.entries(S.clienti).sort((a,b)=>a[1].nome.localeCompare(b[1].nome)).map(([id,c])=>[id,c.nome])];
@@ -602,10 +606,15 @@ async function salvaRapp(){const ent=Object.entries(R.righe).filter(([pid,r])=>r
  }catch(_){if(b){b.disabled=false;b.textContent='Salva rapportino'}}}
 
 /* ---------- presidi ---------- */
+function marcaPer(m,tipo){return !(m.tipi&&m.tipi.length)||m.tipi.includes(tipo)}
+function marcheOpts(tipo,cur){const L=Object.entries(S.marche).filter(([i,m])=>marcaPer(m,tipo)||i===cur).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
+ return [['',L.length?'— marca non indicata —':(Object.keys(S.marche).length?'— nessuna marca per questa tipologia —':'— nessuna marca in Impostazioni —')],...L.map(([i,m])=>[i,m.nome+(m.codice?' · '+m.codice:'')])]}
+function tipiMarca(m){if(!(m.tipi&&m.tipi.length))return 'Tutte';const T=tipi(),out=[];
+ for(const c of CATORD){const ks=Object.keys(T).filter(k=>DEF[k]?.cat===c),on=ks.filter(k=>m.tipi.includes(k));if(!on.length)continue;out.push(on.length===ks.length?CAT[c]:on.map(k=>T[k].nome).join(', '))}return out.join(' · ')}
 function pForm(id,cid){const p=id?S.presidi[id]:{clienteId:cid,tipo:'est_polvere',stato:'attivo',ult:{},car:{}};const T=tipi();
  if(!id)p.num=nextNum(cid,DEF[p.tipo].cat);
  const v={...p,...(p.car||{}),u_ctrl:p.ult?.ctrl,u_ann:p.ult?.ann,u_rev:p.ult?.rev,u_coll:p.ult?.coll,u_prova:p.ult?.prova};
- const MO=[['',Object.keys(S.marche).length?'— marca non indicata —':'— nessuna marca in Impostazioni —'],...Object.entries(S.marche).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,m])=>[i,m.nome])];
+ const MO=marcheOpts(p.tipo,p.marcaId);
  const legacy=p.descr&&!Object.keys(p.car||{}).length&&!p.marcaId?`<p class="hint">Descrizione inserita in precedenza: «${esc(p.descr)}». Compilando marca e caratteristiche qui sotto viene sostituita.</p>`:'';
  form(id?'Modifica presidio':'Nuovo presidio · '+cliN(cid),[
   {k:'tipo',l:'Tipo',t:'select',opts:Object.entries(T).map(([k,t])=>[k,t.nome])},
@@ -626,6 +635,7 @@ function pForm(id,cid){const p=id?S.presidi[id]:{clienteId:cid,tipo:'est_polvere
    return put('presidi',nid,n).then(()=>toast('Presidio salvato'))},
   {pre:legacy,...(id?{del:()=>del('presidi',id),delMsg:'Eliminare il presidio? Se è stato sostituito o tolto, meglio impostarlo come «Dismesso» per conservarne lo storico.'}:{})});
  const sel=$('#f_tipo'),tog=()=>{const t=sel.value,TT=tipi()[t]||{},cf=carFor(t);
+  {const mk=$('#f_marcaId');if(mk){const cur=mk.value,o=marcheOpts(t,t===p.tipo?p.marcaId:'');const ok=o.some(([a])=>a===cur);mk.innerHTML=o.map(([a,b])=>`<option value="${esc(a)}"${a===(ok?cur:'')?' selected':''}>${esc(b)}</option>`).join('')}}
   for(const k of ['ann','rev','coll','prova']){const l=document.querySelector('label[for="f_u_'+k+'"]');if(l)l.style.display=TT[k]?'':'none'}
   for(const k of Object.keys(CARF)){const l=document.querySelector('label[for="f_'+k+'"]'),el=$('#f_'+k);if(!l)continue;l.style.display=cf.includes(k)?'':'none';
    if(k==='cap'||k==='classe'){const cur=el.value,o=carOpts(k,t);el.innerHTML='<option value="">— non indicata —</option>'+o.map(x=>`<option${x===cur?' selected':''}>${esc(x)}</option>`).join('')}}};
@@ -671,7 +681,7 @@ function vImpostazioni(){const T=tipi(),us=[...new Set([...Object.keys(S.utenti)
  <div class="card"><h3>Numerazione dei presidi</h3><p class="mut" style="font-size:14px;margin:-6px 0 10px">Ogni cliente ha una numerazione per categoria: estintori, idranti e naspi, porte, maniglioni ripartono ciascuno da 1. Il nuovo presidio riceve in automatico il numero successivo della sua categoria; in caso di sostituzione il presidio nuovo mantiene lo stesso numero.</p>
  <label style="display:flex;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" id="numLet" style="width:20px;height:20px;accent-color:var(--red)"${S.num?.lettere!==false?' checked':''}><span>Mostra la lettera della categoria davanti al numero, per esempio <span class="nx">E3</span> estintore · <span class="nx">I2</span> idrante o naspo · <span class="nx">P1</span> porta · <span class="nx">M1</span> maniglione</span></label></div>
  <div class="card"><div class="head" style="margin-bottom:10px"><div><h3>Marche dei presidi</h3><p class="mut" style="font-size:14px;margin:4px 0 0">Elenco delle marche: nella scheda del presidio si scelgono da qui.</p></div><span class="sp"></span><button class="b3" data-a="ma-new">+ Marca</button></div>
- ${Object.keys(S.marche).length?`<table class="t stack"><thead><tr><th>Marca</th><th>Note</th><th class="num">Presidi</th></tr></thead><tbody>${Object.entries(S.marche).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([id,m])=>`<tr class="click" data-a="ma-edit" data-id="${id}"><td><b>${esc(m.nome)}</b></td><td>${esc(m.note||'')}</td><td class="num">${Object.values(S.presidi).filter(p=>p.marcaId===id&&p.stato!=='dismesso').length}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nessuna marca inserita.</p>'}</div>
+ ${Object.keys(S.marche).length?`<table class="t stack"><thead><tr><th>Marca</th><th>Codice produttore</th><th>Tipologie</th><th>Note</th><th class="num">Presidi</th></tr></thead><tbody>${Object.entries(S.marche).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([id,m])=>`<tr class="click" data-a="ma-edit" data-id="${id}"><td data-l="Marca"><b>${esc(m.nome)}</b></td><td data-l="Codice produttore">${esc(m.codice||'—')}</td><td data-l="Tipologie">${esc(tipiMarca(m))}</td><td data-l="Note">${esc(m.note||'')}</td><td class="num">${Object.values(S.presidi).filter(p=>p.marcaId===id&&p.stato!=='dismesso').length}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nessuna marca inserita.</p>'}</div>
  <div class="card"><div class="head" style="margin-bottom:10px"><div><h3>Fornitori</h3><p class="mut" style="font-size:14px;margin:4px 0 0">Anagrafica dei fornitori: in magazzino si scelgono da qui.</p></div><span class="sp"></span><button class="b3" data-a="fo-new">+ Fornitore</button></div>
  ${Object.keys(S.fornitori).length?`<table class="t stack"><thead><tr><th>Ragione sociale</th><th>Partita IVA</th><th>Referente</th><th>Telefono</th><th>Email</th><th class="num">Articoli</th></tr></thead><tbody>${Object.entries(S.fornitori).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([id,f])=>`<tr class="click" data-a="fo-edit" data-id="${id}"><td><b>${esc(f.nome)}</b>${f.indirizzo?`<small>${esc(f.indirizzo)}</small>`:''}</td><td>${esc(f.piva||'')}</td><td>${esc(f.referente||'')}</td><td class="nw">${esc(f.tel||'')}</td><td>${esc(f.email||'')}</td><td class="num">${Object.values(S.articoli).filter(a=>a.fornitoreId===id).length}</td></tr>`).join('')}</tbody></table>`:'<p class="empty">Nessun fornitore inserito.</p>'}</div>
  ${accStaff()??` <div class="card"><h3>Personale</h3><p class="mut" style="font-size:14px">Chi apre l’app compare qui e si può scegliere come tecnico nelle visite e nei rapportini. Per aggiungere una persona, condividi l’app dal menu Condividi e invitala come Editor, così può modificare tutto.</p>
@@ -944,7 +954,10 @@ function bulkForm(){let n=0;const COLS=['Codice','Articolo','Categoria','Unità'
     if(r.ini>0)await put('movimenti',uid(),{articoloId:id,tipo:'iniziale',qta:r.ini,delta:r.ini,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});ok++}catch(_){break}}
   close();toast(ok+(ok===1?' articolo inserito':' articoli inseriti')+(skip?`, ${skip} saltati perché già presenti`:''))}}
 function maForm(id){const m=id?S.marche[id]:{};const n=id?Object.values(S.presidi).filter(p=>p.marcaId===id).length:0;
- form(id?'Modifica marca':'Nuova marca',[{k:'nome',l:'Marca',req:1},{k:'note',l:'Note',ph:'es. libretto con revisione a 36 mesi'}],m,
+ const T=tipi(),GR=CATORD.map(c=>[CAT[c],Object.entries(T).filter(([k])=>DEF[k]?.cat===c).map(([k,t])=>[k,t.nome])]).filter(g=>g[1].length);
+ form(id?'Modifica marca':'Nuova marca',[{k:'nome',l:'Marca',req:1,half:1},{k:'codice',l:'Codice produttore',ph:'es. codice o sigla del costruttore',half:1},
+  {k:'tipi',l:'Tipologie di presidio',t:'checks',groups:GR,hint:'Nella scheda del presidio questa marca compare solo per le tipologie spuntate. Se non ne spunti nessuna, compare per tutte. Clicca sul nome di una categoria per spuntarla tutta.'},
+  {k:'note',l:'Note',ph:'es. libretto con revisione a 36 mesi'}],m,
   async v=>{const low=v.nome.toLowerCase();if(Object.entries(S.marche).some(([k,x])=>k!==id&&(x.nome||'').toLowerCase()===low))return toast('Questa marca è già in elenco');await put('marche',id||uid(),{...m,...v});toast('Marca salvata')},
   id?{del:()=>del('marche',id),delMsg:n?`Eliminare la marca? ${n} presidi resteranno senza marca.`:'Eliminare la marca?'}:{})}
 function foForm(id){const f=id?S.fornitori[id]:{};const n=id?Object.values(S.articoli).filter(a=>a.fornitoreId===id).length:0;
@@ -988,6 +1001,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.role){put('ruoli',t.dataset.role,{ruolo:t.value}).then(()=>toast('Ruolo aggiornato')).catch(()=>{});return}
  if(t.dataset.r&&R){R[t.dataset.r]=t.value;if(t.dataset.r==='clienteId'){prefill()}saveDraft();if(t.tagName==='SELECT'){t.blur();render()}return}
  if(t.dataset.op&&R){R.righe[t.dataset.id].ops[t.dataset.op]=t.checked;saveDraft()}});
+document.addEventListener('click',e=>{const g=e.target.closest('.chg>b');if(!g)return;const cs=[...g.parentElement.querySelectorAll('input[type=checkbox]')],on=!cs.every(c=>c.checked);cs.forEach(c=>c.checked=on)});
 document.addEventListener('input',e=>{const t=e.target;
  if(t.id==='q'||t.id==='qm'||t.id==='qi'){if(t.id==='q')q=t.value;else if(t.id==='qm')qm=t.value;else{fI.q=t.value;intLim=50}const pos=t.selectionStart,tid=t.id;pending=false;MAIN.innerHTML=tid==='q'?vClienti():tid==='qm'?vMagazzino():vInterventi();const n=$('#'+tid);n.focus();n.setSelectionRange(pos,pos);return}
  if(t.dataset.rn&&R){R.righe[t.dataset.id][t.dataset.rn]=t.value;saveDraft()}
