@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Accesso · Sicurtech Antincendio</title>
+<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/lib/fonts.css">
+<style>
+/* VOICE: porta d'ingresso sobria e rassicurante
+   IDEA: il cartellino di manutenzione: una scheda bianca con il marchio, appesa su fondo pietra
+   PICTURE: la scheda di accesso al centro, con la fascia rossa e il marchio Sicurtech
+   COLOUR and TYPE: pietra chiara, grafite, rosso #c42424; Jost
+   LAYOUT: una sola scheda centrata, stretta, che su telefono occupa la larghezza */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ef,#131314);--card:light-dark(#fff,#1e1e20);--ink:light-dark(#1b1b1d,#f1f0ee);--mut:light-dark(#646468,#b4b3b7);--line:light-dark(rgba(27,27,29,.12),rgba(255,255,255,.12));--red:#c42424;--redt:light-dark(#b0101f,#ff6b78);--sh:light-dark(0 18px 50px rgba(30,30,35,.10),0 0 0 1px rgba(255,255,255,.07))}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;display:grid;place-items:center;padding:24px 16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.box{width:min(440px,100%);background:var(--card);border-radius:28px;box-shadow:var(--sh);padding:36px 34px 30px;position:relative;overflow:hidden;animation:in .5s cubic-bezier(.22,1,.36,1)}
+@keyframes in{from{opacity:0;transform:translateY(10px)}}
+.box::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;background:var(--red)}
+.logo{height:40px;display:block;margin-bottom:26px}
+.eyb{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);margin-bottom:10px}.eyb i{width:18px;height:2px;background:var(--red);display:block}
+h1{font-weight:400;font-size:32px;line-height:1.1;letter-spacing:-.015em;margin:0 0 8px}
+p{margin:0 0 20px;color:var(--mut)}
+label{display:block;font-size:14px;color:var(--mut);margin:0 0 14px}
+label span{display:block;margin-bottom:5px}
+input{width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit;font-size:16px}
+input:focus-visible{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rgba(196,36,36,.18)}
+.b{width:100%;min-height:50px;border:0;border-radius:30px;background:var(--red);color:#fff;font:inherit;font-weight:500;font-size:16px;cursor:pointer;box-shadow:0 8px 20px rgba(196,36,36,.25);margin-top:6px}
+.b:disabled{opacity:.6;cursor:default}
+.lk{background:none;border:0;color:var(--ink);font:inherit;font-size:14px;text-decoration:underline;cursor:pointer;padding:8px 0;margin-top:10px}
+.msg{margin:14px 0 0;padding:10px 14px;border-radius:14px;font-size:14px;display:none}
+.msg.on{display:block}.msg.ko{background:light-dark(#fbe7ea,#3d181d);color:var(--redt)}.msg.ok{background:light-dark(#e7f3eb,#17301f);color:light-dark(#1d7440,#62d08f)}
+.foot{margin-top:24px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px}
+.v{display:none}.v.on{display:block}
+.pw{position:relative}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:6px}
+</style></head><body>
+<main class="box">
+ <img class="logo" src="/logo.png" alt="Sicurtech outsourcing &amp; safety" width="173" height="40">
+
+ <section class="v on" id="v-attesa"><p>Caricamento…</p></section>
+
+ <section class="v" id="v-login">
+  <div class="eyb">Antincendio <i></i> Area riservata</div>
+  <h1>Accedi</h1>
+  <p>Per clienti, tecnici e ufficio Sicurtech.</p>
+  <form id="fLogin" novalidate>
+   <label for="em"><span>Email</span><input id="em" type="email" autocomplete="username" required></label>
+   <label for="pw"><span>Password</span><span class="pw"><input id="pw" type="password" autocomplete="current-password" required><button type="button" data-mostra="pw">Mostra</button></span></label>
+   <button class="b" id="bLogin">Accedi</button>
+  </form>
+  <button class="lk" id="toReset">Password dimenticata?</button>
+  <div class="msg" id="mLogin" role="status"></div>
+  <div class="foot">Sei un cliente e non hai ancora un accesso? Chiedilo al tuo referente Sicurtech: riceverai un’email di invito.</div>
+ </section>
+
+ <section class="v" id="v-reset">
+  <div class="eyb">Antincendio <i></i> Password</div>
+  <h1>Password dimenticata</h1>
+  <p>Inserisci la tua email: ti mandiamo un link per sceglierne una nuova.</p>
+  <form id="fReset" novalidate>
+   <label for="em2"><span>Email</span><input id="em2" type="email" autocomplete="username" required></label>
+   <button class="b" id="bReset">Invia il link</button>
+  </form>
+  <button class="lk" id="toLogin">Torna all’accesso</button>
+  <div class="msg" id="mReset" role="status"></div>
+ </section>
+
+ <section class="v" id="v-nuova">
+  <div class="eyb">Antincendio <i></i> Benvenuto</div>
+  <h1>Scegli la password</h1>
+  <p id="nuovaTxt">Almeno 8 caratteri, con lettere e numeri.</p>
+  <form id="fNuova" novalidate>
+   <label for="np1"><span>Nuova password</span><span class="pw"><input id="np1" type="password" autocomplete="new-password" required minlength="8"><button type="button" data-mostra="np1">Mostra</button></span></label>
+   <label for="np2"><span>Ripeti la password</span><input id="np2" type="password" autocomplete="new-password" required minlength="8"></label>
+   <button class="b" id="bNuova">Salva e entra</button>
+  </form>
+  <div class="msg" id="mNuova" role="status"></div>
+ </section>
+</main>
+
+<script src="/lib/supabase.js"></script>
+<script src="/lib/sb.js"></script>
+<script>
+{
+const $ = s => document.querySelector(s);
+const vedi = id => document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id));
+const msg = (id, t, ok) => { const m = $(id); m.textContent = t; m.className = 'msg on ' + (ok ? 'ok' : 'ko'); };
+const traduci = e => {
+  const t = String(e && e.message || e);
+  if (/Invalid login/i.test(t)) return 'Email o password non corrette.';
+  if (/Email not confirmed/i.test(t)) return 'Devi prima accettare l’invito arrivato per email.';
+  if (/rate limit|too many|seconds/i.test(t)) return 'Troppi tentativi: riprova tra qualche minuto.';
+  if (/should be different/i.test(t)) return 'La nuova password deve essere diversa da quella di prima.';
+  if (/weak|at least/i.test(t)) return 'Password troppo debole: usa almeno 8 caratteri con lettere e numeri.';
+  if (/fetch|network/i.test(t)) return 'Connessione assente: controlla internet e riprova.';
+  return 'Non è stato possibile completare l’operazione. ' + t;
+};
+async function vai() { const p = await mioProfilo(); if (!p || !p.ruolo) { await SB.auth.signOut(); vedi('v-login'); msg('#mLogin', 'Il tuo accesso non è attivo. Contatta l’ufficio Sicurtech.'); return; } location.replace(paginaPer(p)); }
+
+document.addEventListener('click', e => { const b = e.target.closest('[data-mostra]'); if (!b) return; const i = $('#' + b.dataset.mostra); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Nascondi' : 'Mostra'; });
+$('#toReset').onclick = () => { $('#em2').value = $('#em').value; vedi('v-reset'); $('#em2').focus(); };
+$('#toLogin').onclick = () => { vedi('v-login'); $('#em').focus(); };
+
+$('#fLogin').onsubmit = async e => {
+  e.preventDefault(); const em = $('#em').value.trim(), pw = $('#pw').value;
+  if (!em || !pw) return msg('#mLogin', 'Inserisci email e password.');
+  $('#bLogin').disabled = true; $('#bLogin').textContent = 'Accesso…';
+  const { error } = await SB.auth.signInWithPassword({ email: em, password: pw });
+  if (error) { $('#bLogin').disabled = false; $('#bLogin').textContent = 'Accedi'; return msg('#mLogin', traduci(error)); }
+  vai();
+};
+$('#fReset').onsubmit = async e => {
+  e.preventDefault(); const em = $('#em2').value.trim();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(em)) return msg('#mReset', 'Inserisci un’email valida.');
+  $('#bReset').disabled = true;
+  const { error } = await SB.auth.resetPasswordForEmail(em, { redirectTo: location.origin + '/?imposta=1' });
+  $('#bReset').disabled = false;
+  if (error) return msg('#mReset', traduci(error));
+  msg('#mReset', 'Se l’email corrisponde a un accesso, riceverai a breve il link. Controlla anche lo spam.', true);
+};
+$('#fNuova').onsubmit = async e => {
+  e.preventDefault(); const a = $('#np1').value, b = $('#np2').value;
+  if (a.length < 8 || !/[a-z]/i.test(a) || !/\d/.test(a)) return msg('#mNuova', 'Usa almeno 8 caratteri, con lettere e numeri.');
+  if (a !== b) return msg('#mNuova', 'Le due password non coincidono.');
+  $('#bNuova').disabled = true; $('#bNuova').textContent = 'Salvataggio…';
+  const { error } = await SB.auth.updateUser({ password: a });
+  if (error) { $('#bNuova').disabled = false; $('#bNuova').textContent = 'Salva e entra'; return msg('#mNuova', traduci(error)); }
+  history.replaceState(null, '', '/'); msg('#mNuova', 'Password salvata. Ti stiamo portando dentro…', true); setTimeout(vai, 600);
+};
+
+(async () => {
+  const q = new URLSearchParams(location.search), h = new URLSearchParams(location.hash.slice(1));
+  if (h.get('error_description')) { vedi('v-login'); history.replaceState(null, '', '/'); return msg('#mLogin', /expired|invalid/i.test(h.get('error_description')) ? 'Il link è scaduto o è già stato usato. Chiedi un nuovo invito, oppure usa “Password dimenticata?”.' : h.get('error_description')); }
+  const daLink = q.get('imposta') === '1' || /type=(invite|recovery)/.test(location.hash);
+  // Lascia a Supabase il tempo di leggere il link
+  const { data } = await SB.auth.getSession();
+  if (daLink && data.session) {
+    if (/type=invite/.test(location.hash)) $('#nuovaTxt').textContent = 'Benvenuto! Scegli la password che userai per entrare. Almeno 8 caratteri, con lettere e numeri.';
+    vedi('v-nuova'); $('#np1').focus(); return;
+  }
+  if (data.session) return vai();
+  vedi('v-login'); $('#em').focus();
+})();
+SB.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') vedi('v-nuova'); });
+}
+</script>
+</body></html>

@@ -1,0 +1,19 @@
+[build]
+  command = "npm run build"
+  publish = "site"
+  # Pubblica solo se cambia il sito (le modifiche ai soli controlli GitHub non consumano crediti)
+  ignore = "git diff --quiet $CACHED_COMMIT_REF $COMMIT_REF -- site/ package.json"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "SAMEORIGIN"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    X-Content-Type-Options = "nosniff"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"
+
+# Le pagine riservate non vanno indicizzate dai motori di ricerca
+[[headers]]
+  for = "/*.html"
+  [headers.values]
+    X-Robots-Tag = "noindex"

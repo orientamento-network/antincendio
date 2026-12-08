@@ -1,0 +1,9 @@
+{
+  "name": "sicurtech-antincendio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sicurtech Antincendio – gestionale della manutenzione dei presidi e area clienti",
+  "scripts": {
+    "build": "echo \"Sito statico: nessuna compilazione necessaria\""
+  }
+}

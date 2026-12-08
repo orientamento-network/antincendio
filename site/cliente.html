@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Area clienti · Sicurtech Antincendio</title>
+<link rel="icon" href="/favicon.png"><link rel="stylesheet" href="/lib/fonts.css">
+<style>
+/* VOICE: rassicurante e chiaro, per chi non è un tecnico
+   IDEA: il quadro di controllo dei propri presidi, come la bacheca del registro antincendio
+   PICTURE: quattro riquadri di stato grandi, sotto la prossima visita
+   COLOUR and TYPE: pietra chiara, schede bianche, rosso #c42424 per le azioni; Jost leggero
+   LAYOUT: barra superiore con il marchio, sezioni a pillola, schede arrotondate; tabelle che si impilano su telefono */
+:root{color-scheme:light dark;--bg:light-dark(#f2f1ef,#131314);--card:light-dark(#fff,#1e1e20);--ink:light-dark(#1b1b1d,#f1f0ee);--mut:light-dark(#646468,#b4b3b7);--line:light-dark(rgba(27,27,29,.10),rgba(255,255,255,.11));--red:#c42424;--redt:light-dark(#b0101f,#ff6b78);--sh:light-dark(0 10px 30px rgba(30,30,35,.07),0 0 0 1px rgba(255,255,255,.07));--ok:light-dark(#1d7440,#62d08f);--vic:light-dark(#a95a00,#ffb24d);--sc:light-dark(#c42424,#ff6b78);--fs:light-dark(#6a4ce2,#9887ef);--nd:light-dark(#76767a,#9a9a9e);--okb:light-dark(#e7f3eb,#17301f);--vicb:light-dark(#fcf0de,#3a2a12);--scb:light-dark(#fbe7ea,#3d181d);--fsb:light-dark(#efebfd,#2a2440);--ndb:light-dark(#efeeec,#2a2a2d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-weight:400;line-height:1.1;letter-spacing:-.015em;margin:0;text-wrap:balance}h1{font-size:clamp(30px,4.2vw,44px)}h3{font-size:21px;font-weight:500}
+button,input,select,textarea{font:inherit;color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.mut{color:var(--mut)}.sp{flex:1}.nw{white-space:nowrap}.num{text-align:right;font-variant-numeric:tabular-nums}
+</style></head><body>
+
+<style>
+.top{padding:18px max(4vw,16px) 0}.topbar{max-width:1140px;margin:0 auto;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px;flex:none}.brand img{height:34px;display:block}.bsep{width:1px;height:24px;background:var(--line)}
+.eyb{font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:var(--mut)}
+nav{display:flex;gap:2px;background:var(--card);border-radius:40px;padding:5px;box-shadow:var(--sh);overflow-x:auto;scrollbar-width:none;position:relative}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 15px;border-radius:30px;font-size:15px;position:relative;z-index:1;transition:color .35s}
+nav a.on{color:#fff}nav a:not(.on):hover{color:var(--redt)}
+.ind{position:absolute;left:0;top:0;width:0;height:0;opacity:0;pointer-events:none;transform-origin:0 0;border-radius:30px;background:var(--red);box-shadow:0 6px 18px rgba(196,36,36,.35);z-index:0}
+.who{margin-left:auto;display:flex;align-items:center;gap:10px;font-size:14px}
+@media(max-width:900px){nav{order:3;width:100%}}@media(max-width:600px){.brand .bsep,.brand .eyb{display:none}}
+</style>
+<header class="top"><div class="topbar">
+ <div class="brand"><img src="/logo.png" alt="Sicurtech outsourcing &amp; safety" width="147" height="34"><span class="bsep"></span><span class="eyb">Area clienti</span></div>
+ <nav id="nav" aria-label="Sezioni"><span class="ind" aria-hidden="true"></span><a href="#riepilogo" data-k="riepilogo">Riepilogo</a><a href="#presidi" data-k="presidi">Presidi</a><a href="#interventi" data-k="interventi">Interventi</a><a href="#richieste" data-k="richieste">Richieste</a></nav>
+ <div class="who"><span id="chi"></span><button class="b3" id="esci">Esci</button></div>
+</div></header>
+
+<style>
+.wrap{max-width:1140px;margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 80px}
+.head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.head p{margin:6px 0 0}
+.eyb2{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);background:var(--card);padding:7px 14px;border-radius:30px;margin-bottom:14px;box-shadow:var(--sh)}.eyb2 i{width:18px;height:2px;background:var(--red);display:block}
+.card{background:var(--card);border-radius:24px;padding:22px;margin-bottom:18px;box-shadow:var(--sh)}.card>h3{margin-bottom:12px}
+.b,.b2,.b3{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:0 20px;border-radius:30px;font-weight:500;cursor:pointer;text-decoration:none;white-space:nowrap}
+.b{background:var(--red);color:#fff;border:0;box-shadow:0 8px 20px rgba(196,36,36,.25)}.b2{background:var(--card);border:1px solid var(--line);color:var(--ink)}.b3{min-height:36px;padding:0 14px;background:transparent;border:1px solid var(--line);color:var(--ink);font-size:14px}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-block;padding:2px 9px;border-radius:99px;font-size:13px;font-weight:500;white-space:nowrap}
+.c-ok{background:var(--okb);color:var(--ok)}.c-vic{background:var(--vicb);color:var(--vic)}.c-sc{background:var(--scb);color:var(--sc)}.c-fs{background:var(--fsb);color:var(--fs)}.c-nd{background:var(--ndb);color:var(--nd)}
+table.t{width:100%;border-collapse:collapse;font-size:15px}.t th{text-align:left;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:500;padding:8px}.t td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}.t td small{display:block;color:var(--mut);font-size:13px}
+.empty{padding:28px;text-align:center;color:var(--mut)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}.tabs button{min-height:36px;padding:0 14px;border-radius:30px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpi{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:18px}
+.k{background:var(--card);border:0;border-radius:24px;box-shadow:var(--sh);padding:18px 22px;text-align:left;cursor:pointer;font:inherit;color:inherit;transition:transform .15s}.k:hover{transform:translateY(-2px)}
+.k b{display:block;font:300 clamp(36px,5vw,54px)/1.05 Jost,sans-serif;color:var(--c)}.k span{font-size:14px;color:var(--mut)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+.visita{display:flex;gap:18px;align-items:center}.dt{flex:none;width:84px;text-align:center;background:var(--bg);border-radius:18px;padding:10px 0;font:300 40px/1 Jost,sans-serif}.dt small{display:block;font:500 13px Jost,sans-serif;color:var(--mut);text-transform:lowercase;margin-top:4px}
+.fl{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut);margin-bottom:12px}
+.fl input,.fl select,.fl textarea{min-height:46px;padding:9px 12px;border:1px solid var(--line);border-radius:14px;background:var(--bg);font-size:16px;color:var(--ink)}
+.fl textarea{min-height:110px;resize:vertical}
+.chk{display:flex;gap:10px;align-items:center;cursor:pointer;margin-bottom:14px}.chk input{width:20px;height:20px;accent-color:var(--red)}
+.rq{border-top:1px solid var(--line);padding:14px 0}.rq:first-child{border-top:0;padding-top:0}
+.risp{margin-top:8px;padding:10px 14px;background:var(--bg);border-radius:14px;font-size:15px}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:30px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .2s;z-index:40;max-width:90vw}#toast.on{opacity:1}
+@media(max-width:860px){.kpi{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
+</style>
+<main class="wrap" id="main"><p class="mut">Caricamento dei tuoi dati…</p></main>
+<div id="toast" role="status"></div>
+
+<script src="/lib/supabase.js"></script>
+<script src="/lib/sb.js"></script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?.textContent)||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const $=s=>document.querySelector(s),MAIN=$('#main');
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad=n=>String(n).padStart(2,'0'),fd=d=>d?d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()):'',today=()=>fd(new Date());
+const pd=s=>{if(!s||typeof s!=='string')return null;const a=s.split('-').map(Number);if(!a[0])return null;return new Date(a[0],(a[1]||1)-1,a[2]||1)};
+const it=s=>{const d=typeof s==='string'?pd(s):s;return d?pad(d.getDate())+'/'+pad(d.getMonth()+1)+'/'+d.getFullYear():'—'};
+const addM=(d,m,eom)=>{const r=new Date(d.getFullYear(),d.getMonth()+m,1);const last=new Date(r.getFullYear(),r.getMonth()+1,0).getDate();r.setDate(eom?last:Math.min(d.getDate(),last));return r};
+const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'],MESIL=['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'],GG=['domenica','lunedì','martedì','mercoledì','giovedì','venerdì','sabato'];
+let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)};
+
+/* Stesse regole del gestionale per tipi, scadenze e numerazione */
+const CAT={estintore:'Estintori',idrante:'Idranti e naspi',porta:'Porte tagliafuoco',maniglione:'Maniglioni antipanico'},CATORD=Object.keys(CAT);
+const DEF={est_polvere:{cat:'estintore',nome:'Estintore a polvere',ctrl:6,rev:60,revPre:36,coll:120},est_co2:{cat:'estintore',nome:'Estintore a CO₂',ctrl:6,rev:60,coll:120},est_acqua_pl:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma",ctrl:6,rev:24,coll:72},est_acqua_inox:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma (inox o alluminio)",ctrl:6,rev:48,coll:120},est_alog:{cat:'estintore',nome:'Estintore a idrocarburi alogenati',ctrl:6,rev:72,coll:120},idr45:{cat:'idrante',nome:'Idrante UNI 45',ctrl:6,prova:60,ann:12},idr70:{cat:'idrante',nome:'Idrante UNI 70',ctrl:6,prova:60,ann:12},naspo:{cat:'idrante',nome:'Naspo',ctrl:6,prova:60,ann:12},porta:{cat:'porta',nome:'Porta tagliafuoco (REI/EI)',ctrl:6},manig:{cat:'maniglione',nome:'Maniglione antipanico',ctrl:6}};
+const OPS={ctrl:'Controllo periodico',ann:'Controllo e manutenzione annuale',rev:'Revisione',coll:'Collaudo',prova:'Prova a pressione manichetta'},OPSH={ctrl:'Controllo',ann:'Manutenzione annuale',rev:'Revisione',coll:'Collaudo',prova:'Prova manichetta'};
+const ST={ok:'In regola',vic:'In scadenza',sc:'Scaduto',nd:'Da verificare',fs:'Fuori servizio'},RANK={ok:0,nd:1,vic:2,sc:3,fs:4},PREF={estintore:'E',idrante:'I',porta:'P',maniglione:'M'};
+const CARK={estintore:['cap','classe'],idrante:['lung','cass'],porta:['rei','ante','apert'],maniglione:['mtp','ante']};
+let D={cliente:{},presidi:[],interventi:[],agenda:[],marche:{},per:{},num:{lettere:true},richieste:[]},ME=null,view='riepilogo',fCat='tutti',fSt='';
+const tipi=()=>{const o={};for(const k in DEF)o[k]={...DEF[k],...(D.per[k]||{})};return o};
+function scad(p){const T=tipi()[p.tipo];if(!T||p.stato==='dismesso')return[];const u=p.ult||{},fab=pd(p.fab),now=pd(today()),r=[];
+ for(const k of ['ctrl','ann','rev','coll','prova']){if(!T[k])continue;const base=pd(u[k])||(k==='ann'?null:fab);let due=null,st='nd',gg=null;
+  const mesi=k==='rev'&&T.revPre&&(!p.fab||p.fab<'2024-07-25')?+T.revPre:+T[k];
+  if(base){due=addM(base,mesi,k==='ctrl'||k==='ann');gg=Math.round((due-now)/864e5);st=gg<0?'sc':gg<=30?'vic':'ok'}r.push({k,due,st,gg})}return r}
+function worst(p){if(p.stato==='fuori servizio')return'fs';let w='ok';for(const s of scad(p))if(RANK[s.st]>RANK[w])w=s.st;return w}
+const chip=(st,t)=>`<span class="chip c-${st}">${esc(t||ST[st])}</span>`;
+const numLab=x=>x&&x.num?((D.num.lettere!==false?(PREF[DEF[x.tipo]?.cat]||''):'')+x.num):'—';
+const presDescr=p=>{const v=[(p.marcaId&&D.marche[p.marcaId])||'',...(CARK[DEF[p.tipo]?.cat]||[]).map(k=>p.car?.[k])].filter(Boolean);return v.length?v.join(' · '):(p.descr||'')};
+const numSort=(a,b)=>CATORD.indexOf(DEF[a.tipo]?.cat)-CATORD.indexOf(DEF[b.tipo]?.cat)||(parseInt(a.num)||9999)-(parseInt(b.num)||9999);
+const attivi=()=>D.presidi.filter(p=>p.stato!=='dismesso').sort(numSort);
+const prossima=p=>scad(p).filter(s=>s.due).sort((a,b)=>a.due-b.due)[0];
+
+/* ---------- dati ---------- */
+async function carica(){
+ const cid=ME.cliente_id,q=(t)=>SB.from(t).select('id,data').eq('cliente_id',cid);
+ const [c,p,i,a,m,imp,rq]=await Promise.all([SB.from('clienti').select('id,data').eq('id',cid).maybeSingle(),q('presidi'),q('interventi'),q('agenda'),SB.from('marche').select('id,data'),SB.from('impostazioni').select('id,data'),SB.from('richieste').select('*').eq('cliente_id',cid).order('creata',{ascending:false})]);
+ const err=[c,p,i,a,m,imp,rq].find(r=>r.error);if(err)throw err.error;
+ D.cliente=c.data?.data||{};D.presidi=(p.data||[]).map(r=>({id:r.id,...r.data}));D.interventi=(i.data||[]).map(r=>({id:r.id,...r.data})).sort((x,y)=>String(y.data).localeCompare(String(x.data)));
+ D.agenda=(a.data||[]).map(r=>({id:r.id,...r.data}));D.marche={};(m.data||[]).forEach(r=>D.marche[r.id]=r.data?.nome||'');
+ (imp.data||[]).forEach(r=>{if(r.id==='periodicita')D.per=r.data?.tipi||{};if(r.id==='numerazione')D.num={lettere:true,...r.data}});
+ D.richieste=rq.data||[];
+}
+
+/* ---------- viste ---------- */
+function vRiepilogo(){const ps=attivi(),n={ok:0,vic:0,sc:0,nd:0,fs:0};ps.forEach(p=>n[worst(p)]++);
+ const t=today(),vis=D.agenda.filter(a=>a.stato!=='fatto'&&a.data>=t).sort((a,b)=>a.data.localeCompare(b.data))[0],ult=D.interventi[0];
+ const daf=n.sc+n.fs,tit=!ps.length?'I tuoi presidi antincendio':daf?`${daf} ${daf===1?'presidio richiede':'presidi richiedono'} attenzione`:n.vic?`Tutto in regola, ${n.vic} in scadenza a breve`:'Tutti i tuoi presidi sono in regola';
+ const d=vis&&pd(vis.data);
+ return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Riepilogo</div><h1>${tit}</h1><p class="mut">${ps.length} presidi antincendio gestiti da Sicurtech${D.cliente.indirizzo?' · '+esc(D.cliente.indirizzo):''}</p></div></div>
+ <div class="kpi">${[['ok','In regola'],['vic','In scadenza (30 giorni)'],['sc','Scaduti'],['fs','Fuori servizio']].map(([k,l])=>`<button class="k" style="--c:var(--${k})" data-a="vai-st" data-id="${k}"><b>${n[k]}</b><span>${l}</span></button>`).join('')}</div>
+ <div class="grid2"><div class="card"><h3>Prossima visita</h3>${vis?`<div class="visita"><div class="dt">${d.getDate()}<small>${MESI[d.getMonth()]} ${d.getFullYear()}</small></div><div><b style="font-size:18px;font-weight:500">${GG[d.getDay()][0].toUpperCase()+GG[d.getDay()].slice(1)} ${d.getDate()} ${MESIL[d.getMonth()]}</b><div class="mut">Un tecnico Sicurtech passerà per i controlli dei presidi.</div></div></div>`:'<p class="mut">Nessuna visita fissata al momento. Ti contatteremo prima della prossima scadenza.</p>'}
+ <div class="btns" style="margin-top:14px"><button class="b2" data-a="go" data-id="richieste">Chiedi un intervento</button></div></div>
+ <div class="card"><h3>Ultimo intervento</h3>${ult?`<p style="margin:0"><b style="font-weight:500">${it(ult.data)}</b> · ${esc(ult.tipo)}</p><p class="mut" style="margin:4px 0 14px">${(ult.righe||[]).length} presidi verificati · ${esiti(ult)}</p><div class="btns"><button class="b2" data-a="rapp" data-id="${ult.id}">Scarica il rapportino</button><button class="b3" data-a="reg">Registro dei controlli</button></div>`:'<p class="mut">Ancora nessun intervento registrato.</p>'}</div></div>
+ ${D.richieste.filter(r=>r.stato!=='chiusa').length?`<div class="card"><h3>Le tue richieste aperte</h3>${D.richieste.filter(r=>r.stato!=='chiusa').slice(0,3).map(rqRow).join('')}</div>`:''}`}
+function esiti(i){const r=i.righe||[],nc=r.filter(x=>x.esito==='non conforme').length,so=r.filter(x=>x.esito==='sostituito').length;return !nc&&!so?'tutti conformi':[nc?nc+(nc===1?' non conforme':' non conformi'):'',so?so+(so===1?' sostituito':' sostituiti'):''].filter(Boolean).join(', ')}
+function vPresidi(){const all=attivi(),cats=CATORD.filter(k=>all.some(p=>DEF[p.tipo]?.cat===k)),T=tipi();
+ const l=all.filter(p=>(fCat==='tutti'||DEF[p.tipo]?.cat===fCat)&&(!fSt||worst(p)===fSt));
+ return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Presidi</div><h1>I tuoi presidi</h1><p class="mut">Stato e prossima scadenza di ogni presidio. Il numero è quello riportato sul cartellino e sulla planimetria.</p></div></div>
+ <div class="card"><div class="tabs">${[['tutti','Tutti ('+all.length+')'],...cats.map(k=>[k,CAT[k]])].map(([k,t])=>`<button data-a="cat" data-id="${k}" class="${fCat===k?'on':''}">${t}</button>`).join('')}${fSt?`<button data-a="vai-st" data-id="" class="on">${ST[fSt]} ✕</button>`:''}</div>
+ ${l.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Prossima scadenza</th><th>Stato</th></tr></thead><tbody>${l.map(p=>{const s=prossima(p),w=worst(p);return `<tr><td class="nw"><b>${esc(numLab(p))}</b></td><td>${esc(T[p.tipo]?.nome||p.tipo)}<small>${esc([presDescr(p),p.matricola&&'matr. '+p.matricola].filter(Boolean).join(' · '))}</small></td><td>${esc(p.ubic||'')}</td><td>${s?`<span class="nw" style="color:var(--${s.st==='ok'?'ink':s.st})">${esc(OPSH[s.k])} entro il ${it(s.due)}</span>`:'<span class="mut">—</span>'}</td><td>${chip(w)}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nessun presidio in questa vista.</p>'}</div>
+ <p class="mut" style="font-size:14px">I presidi «fuori servizio» sono stati segnalati non conformi durante l’ultimo controllo: li sistemeremo o sostituiremo. Le scadenze seguono le norme UNI 9994-1 (estintori), UNI EN 671-3 (idranti e naspi) e UNI 11473 (porte).</p>`}
+function vInterventi(){
+ return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Interventi</div><h1>Rapportini e registro</h1><p class="mut">Ogni intervento con il suo rapportino da scaricare.</p></div><span class="sp"></span><button class="b" data-a="reg">Scarica il registro dei controlli</button></div>
+ <div class="card">${D.interventi.length?`<table class="t stack"><thead><tr><th>Data</th><th>Tipo di intervento</th><th class="num">Presidi</th><th>Esito</th><th></th></tr></thead><tbody>${D.interventi.map(i=>`<tr><td class="nw">${it(i.data)}</td><td>${esc(i.tipo)}</td><td class="num">${(i.righe||[]).length}</td><td>${esiti(i)}</td><td class="nw"><button class="b3" data-a="rapp" data-id="${i.id}">Scarica rapportino</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Ancora nessun intervento registrato.</p>'}</div>
+ <p class="mut" style="font-size:14px">Ricorda di conservare il registro dei controlli antincendio e di tenerlo a disposizione degli organi di controllo (D.M. 1 settembre 2021).</p>`}
+const RQT=['Presidio usato o scarico','Presidio danneggiato o mancante','Porta o maniglione che non funziona','Idrante o naspo con problemi','Richiesta di sopralluogo o preventivo','Altro'];
+const RQS={nuova:['sc','Ricevuta'],'in lavorazione':['vic','In lavorazione'],chiusa:['ok','Chiusa']};
+function rqRow(r){const st=RQS[r.stato]||RQS.nuova,p=r.presidio_id&&D.presidi.find(x=>x.id===r.presidio_id);
+ return `<div class="rq"><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><b style="font-weight:500">${esc(r.tipo)}</b>${chip(st[0],st[1])}${r.urgente?chip('sc','Urgente'):''}<span class="sp"></span><span class="mut" style="font-size:13px">${esc(new Date(r.creata).toLocaleString('it-IT',{dateStyle:'medium',timeStyle:'short'}))}</span></div>${p?`<div class="mut" style="font-size:14px">${esc(numLab(p)+' · '+(tipi()[p.tipo]?.nome||'')+(p.ubic?' · '+p.ubic:''))}</div>`:''}<p style="margin:6px 0 0;white-space:pre-wrap">${esc(r.testo)}</p>${r.risposta?`<div class="risp"><b style="font-weight:500">Risposta di Sicurtech:</b> ${esc(r.risposta)}</div>`:''}</div>`}
+function vRichieste(){const ps=attivi();
+ return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Richieste</div><h1>Chiedi un intervento</h1><p class="mut">Segnalaci un estintore usato, un presidio danneggiato o una porta che non chiude. Ti rispondiamo qui e ti ricontattiamo.</p></div></div>
+ <div class="grid2"><form class="card" id="fRq"><h3>Nuova richiesta</h3>
+ <label class="fl" for="rqT"><span>Di cosa si tratta</span><select id="rqT">${RQT.map(x=>`<option>${esc(x)}</option>`).join('')}</select></label>
+ <label class="fl" for="rqP"><span>Presidio interessato (facoltativo)</span><select id="rqP"><option value="">— nessuno in particolare —</option>${ps.map(p=>`<option value="${esc(p.id)}">${esc(numLab(p)+' · '+(tipi()[p.tipo]?.nome||'')+(p.ubic?' · '+p.ubic:''))}</option>`).join('')}</select></label>
+ <label class="fl" for="rqX"><span>Descrizione</span><textarea id="rqX" maxlength="4000" placeholder="es. L’estintore vicino all’ingresso è stato usato per un principio d’incendio in cucina."></textarea></label>
+ <label class="chk"><input type="checkbox" id="rqU"> È urgente</label>
+ <button class="b" id="rqB">Invia la richiesta</button>
+ <p class="mut" style="font-size:13px;margin:12px 0 0">Per un’emergenza in corso chiama subito il 112 (o il 115).</p></form>
+ <div class="card"><h3>Le tue richieste</h3>${D.richieste.length?D.richieste.map(rqRow).join(''):'<p class="mut">Nessuna richiesta inviata.</p>'}</div></div>`}
+
+/* ---------- documenti scaricabili ---------- */
+const docCss='body{font:12px/1.45 Arial,sans-serif;margin:24px;color:#111}h2{color:#c42424;font-size:20px;margin:0 0 4px}h3{font-size:15px;margin-top:22px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f1e4e6;font-size:11px}@media print{body{margin:0}}';
+function scarica(nome,html){const b=new Blob([html],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome.replace(/[^\p{L}\p{N} ._-]/gu,'').trim();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
+function registro(){const c=D.cliente,T=tipi(),ps=attivi(),ints=D.interventi.slice().reverse();
+ return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Registro antincendio</title><style>${docCss}</style></head><body><h2>Registro dei controlli e della manutenzione dei presidi antincendio</h2><p>D.Lgs. 81/2008 · D.M. 1 settembre 2021 · UNI 9994-1 · UNI EN 671-3 · UNI 11473</p>
+ <table><tr><th>Attività</th><td>${esc(c.nome)}</td><th>P. IVA</th><td>${esc(c.piva||'')}</td></tr><tr><th>Indirizzo</th><td>${esc(c.indirizzo||'')}</td><th>Referente</th><td>${esc(c.referente||'')}</td></tr><tr><th>Aggiornato al</th><td colspan="3">${it(today())}</td></tr></table>
+ <h3>Elenco dei presidi e scadenze</h3><table><tr><th>N.</th><th>Tipo</th><th>Descrizione</th><th>Matricola</th><th>Ubicazione</th><th>Fabbr.</th><th>Ult. controllo</th><th>Ult. revisione</th><th>Ult. collaudo / prova</th><th>Prossima scadenza</th><th>Stato</th></tr>
+ ${ps.map(p=>{const s=prossima(p);return `<tr><td>${esc(numLab(p))}</td><td>${esc(T[p.tipo]?.nome||p.tipo)}</td><td>${esc(presDescr(p))}</td><td>${esc(p.matricola||'')}</td><td>${esc(p.ubic||'')}</td><td>${it(p.fab)}</td><td>${it(p.ult?.ctrl)}</td><td>${it(p.ult?.rev)}</td><td>${it(p.ult?.coll||p.ult?.prova)}</td><td>${s?esc(OPSH[s.k])+' '+it(s.due):'—'}</td><td>${esc(ST[worst(p)])}</td></tr>`}).join('')}</table>
+ <h3>Registrazione degli interventi</h3><table><tr><th>Data</th><th>Tipo di intervento</th><th>Presidi verificati</th><th>Esiti e anomalie</th><th>Firma per il cliente</th></tr>
+ ${ints.map(i=>{const r=i.righe||[],an=r.filter(x=>x.esito!=='conforme'||x.note);return `<tr><td>${it(i.data)}</td><td>${esc(i.tipo)}</td><td>${r.length}</td><td>${an.length?an.map(x=>`${esc(numLab(x))}: ${esc(x.esito)}${x.note?' – '+esc(x.note):''}`).join('<br>'):'Tutti conformi'}</td><td>${esc(i.firm||'')}</td></tr>`}).join('')||'<tr><td colspan="5">Nessun intervento registrato.</td></tr>'}</table>
+ <p style="margin-top:40px">Firma del responsabile dell'attività ______________________________</p></body></html>`}
+function rapportino(i){const c=D.cliente,T=tipi(),rr=i.righe||[];
+ return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rapportino ${it(i.data)}</title><style>${docCss}</style></head><body><h2>Rapporto di intervento sui presidi antincendio</h2><div>${esc(i.tipo)} · ${it(i.data)}</div>
+ <table><tr><th>Cliente</th><td>${esc(c.nome||'')}</td><th>Indirizzo</th><td>${esc(c.indirizzo||'')}</td></tr><tr><th>Presidi verificati</th><td colspan="3">${rr.length} · ${esiti(i)}</td></tr></table>
+ <table><tr><th>N.</th><th>Presidio</th><th>Matricola</th><th>Ubicazione</th><th>Operazioni eseguite</th><th>Esito</th><th>Note</th></tr>${rr.map(r=>`<tr><td>${esc(numLab(r))}</td><td>${esc(T[r.tipo]?.nome||r.tipo)}</td><td>${esc(r.matricola||'')}</td><td>${esc(r.ubic||'')}</td><td>${(r.ops||[]).map(k=>esc(OPS[k]||k)).join(', ')}</td><td>${esc(r.esito)}${r.esito==='non conforme'?' – FUORI SERVIZIO':''}</td><td>${esc(r.note||'')}${r.nuovaMatr?' Nuovo presidio matr. '+esc(r.nuovaMatr):''}</td></tr>`).join('')}</table>
+ ${i.note?`<p><b>Note:</b> ${esc(i.note)}</p>`:''}<p style="margin-top:30px">Firmato per il cliente: ${esc(i.firm||'______________________')}</p></body></html>`}
+
+/* ---------- navigazione ---------- */
+const VIEWS={riepilogo:vRiepilogo,presidi:vPresidi,interventi:vInterventi,richieste:vRichieste};
+let INDP=null;
+function indTo(a){const c=$('#nav'),ind=c.querySelector('.ind');if(!a)return;const t=[a.offsetLeft,a.offsetTop,a.offsetWidth,a.offsetHeight],pv=INDP;
+ ind.style.transform=`translate(${t[0]}px,${t[1]}px)`;ind.style.width=t[2]+'px';ind.style.height=t[3]+'px';ind.style.opacity='1';
+ if(pv&&pv.join()!==t.join()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)ind.animate([{transform:`translate(${pv[0]}px,${pv[1]}px) scale(${pv[2]/t[2]},${pv[3]/t[3]})`},{transform:`translate(${t[0]}px,${t[1]}px) scale(1,1)`}],{duration:560,easing:'cubic-bezier(.22,1,.36,1)'});INDP=t}
+function render(){view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'riepilogo';
+ document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===view));requestAnimationFrame(()=>indTo($('#nav a.on')));
+ MAIN.innerHTML=VIEWS[view]()}
+addEventListener('hashchange',()=>{render();scrollTo(0,0)});addEventListener('resize',()=>{INDP=null;indTo($('#nav a.on'))});
+document.addEventListener('pointerdown',e=>{const a=e.target.closest('#nav a');if(a){document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x===a));indTo(a)}},true);
+document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
+ if(a==='go')location.hash='#'+id;else if(a==='cat'){fCat=id;render()}else if(a==='vai-st'){fSt=id;fCat='tutti';if(location.hash!=='#presidi')location.hash='#presidi';else render()}
+ else if(a==='reg')scarica('Registro antincendio '+(D.cliente.nome||'')+' '+it(today()).replace(/\//g,'-')+'.html',registro());
+ else if(a==='rapp'){const i=D.interventi.find(x=>x.id===id);if(i)scarica('Rapportino '+it(i.data).replace(/\//g,'-')+'.html',rapportino(i))}});
+document.addEventListener('submit',async e=>{if(e.target.id!=='fRq')return;e.preventDefault();const testo=$('#rqX').value.trim();if(testo.length<3)return toast('Scrivi una breve descrizione');
+ const b=$('#rqB');b.disabled=true;b.textContent='Invio…';
+ const {error}=await SB.from('richieste').insert({cliente_id:ME.cliente_id,utente:ME.id,tipo:$('#rqT').value,presidio_id:$('#rqP').value||null,testo,urgente:$('#rqU').checked});
+ if(error){b.disabled=false;b.textContent='Invia la richiesta';return toast('Invio non riuscito, riprova')}
+ const r=await SB.from('richieste').select('*').eq('cliente_id',ME.cliente_id).order('creata',{ascending:false});D.richieste=r.data||D.richieste;toast('Richiesta inviata: ti risponderemo al più presto');render()});
+$('#esci').onclick=async()=>{await SB.auth.signOut();location.href='/'};
+
+(async()=>{
+ ME=await mioProfilo();
+ if(!ME||ME.ruolo!=='cliente'||!ME.cliente_id){location.replace(paginaPer(ME));return}
+ $('#chi').textContent=ME.nome||ME.email;
+ SB.from('profili').update({ultimo_accesso:new Date().toISOString()}).eq('id',ME.id).then(()=>{});
+ SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.href='/'});
+ try{await carica();render()}catch(e){MAIN.innerHTML='<div class="card"><p class="empty">Non riusciamo a caricare i tuoi dati in questo momento. Riprova tra poco.</p></div>'}
+})();
+}
+</script>
+</body></html>
