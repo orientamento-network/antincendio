@@ -89,7 +89,25 @@ input:focus-visible{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rg
 <script>
 {
 const $ = s => document.querySelector(s);
-const vedi = id => document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v.id === id));
+const ORD = { 'v-attesa': 0, 'v-login': 1, 'v-reset': 2, 'v-nuova': 2 };
+let vediT = null;
+const vedi = id => {
+  const box = $('.box'), da = document.querySelector('.v.on'), a = $('#' + id);
+  if (!da || da === a || da.id === 'v-attesa' || matchMedia('(prefers-reduced-motion: reduce)').matches) { document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v === a)); return; }
+  const dir = (ORD[id] || 0) >= (ORD[da.id] || 0) ? 1 : -1, h0 = box.offsetHeight, E = 'cubic-bezier(.22,1,.36,1)';
+  clearTimeout(vediT); box.getAnimations().forEach(x => x.cancel());
+  // la vecchia schermata esce scorrendo e sfumando
+  da.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: `translateX(${-24 * dir}px)` }], { duration: 180, easing: 'ease-in', fill: 'forwards' });
+  vediT = setTimeout(() => {
+    da.getAnimations().forEach(x => x.cancel());
+    document.querySelectorAll('.v').forEach(v => v.classList.toggle('on', v === a));
+    const h1 = box.offsetHeight;
+    // la scheda cambia altezza in modo morbido, la nuova schermata entra dal lato opposto
+    box.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: 420, easing: E });
+    a.animate([{ opacity: 0, transform: `translateX(${28 * dir}px)` }, { opacity: 1, transform: 'none' }], { duration: 380, easing: E });
+    const f = a.querySelector('input'); if (f) setTimeout(() => f.focus({ preventScroll: true }), 200);
+  }, 170);
+};
 const msg = (id, t, ok) => { const m = $(id); m.textContent = t; m.className = 'msg on ' + (ok ? 'ok' : 'ko'); };
 const traduci = e => {
   const t = String(e && e.message || e);
@@ -111,8 +129,8 @@ async function vai() {
 }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-mostra]'); if (!b) return; const i = $('#' + b.dataset.mostra); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Nascondi' : 'Mostra'; });
-$('#toReset').onclick = () => { $('#em2').value = $('#em').value; vedi('v-reset'); $('#em2').focus(); };
-$('#toLogin').onclick = () => { vedi('v-login'); $('#em').focus(); };
+$('#toReset').onclick = () => { $('#em2').value = $('#em').value; vedi('v-reset'); };
+$('#toLogin').onclick = () => vedi('v-login');
 
 $('#fLogin').onsubmit = async e => {
   e.preventDefault(); const em = $('#em').value.trim(), pw = $('#pw').value;
