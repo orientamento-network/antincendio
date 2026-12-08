@@ -93,7 +93,7 @@ const traduci = e => {
   if (/fetch|network/i.test(t)) return 'Connessione assente: controlla internet e riprova.';
   return 'Non è stato possibile completare l’operazione. ' + t;
 };
-async function vai() { const p = await mioProfilo(); if (!p || !p.ruolo) { await SB.auth.signOut(); vedi('v-login'); msg('#mLogin', 'Il tuo accesso non è attivo. Contatta l’ufficio Sicurtech.'); return; } location.replace(paginaPer(p)); }
+async function vai() { const p = await mioProfilo(); if (!p || !p.ruolo) { await SB.auth.signOut(); vedi('v-login'); $('#bLogin').disabled = false; $('#bLogin').textContent = 'Accedi'; msg('#mLogin', 'Il tuo accesso non è attivo. Contatta l’ufficio Sicurtech.'); return; } location.replace(paginaPer(p)); }
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-mostra]'); if (!b) return; const i = $('#' + b.dataset.mostra); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Nascondi' : 'Mostra'; });
 $('#toReset').onclick = () => { $('#em2').value = $('#em').value; vedi('v-reset'); $('#em2').focus(); };
