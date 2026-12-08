@@ -19,6 +19,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .mut{color:var(--mut)}.sp{flex:1}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nw{white-space:nowrap}.t .ctr{text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
+<script src="/lib/loader.js?v=1"></script><script>LOADER.show('Caricamento dei dati…',{subito:true,da:35})</script>
+
 
 <style>
 :root{--W:1480px}
@@ -304,9 +306,9 @@ function names(){if(!user||mode!=='db')return;const ids=new Set([...Object.keys(
  const need=[...ids].filter(i=>i&&!asked.has(i));if(!need.length)return;need.forEach(i=>asked.add(i));
  user.profiles(need).then(ps=>{for(const i of need)NAMES[i]=(ps&&ps[i]&&ps[i].name)||'';render()}).catch(()=>{})}
 function sub(col){db.collection(col).onSnapshot(s=>{const m={};s.docs.forEach(d=>m[d.id]=d.data());S[col]=m;
-  if(!s.metadata.fromCache){got.add(col);if(got.size>=NSUB){clearTimeout(timer);setBanner('')}}
+  if(!s.metadata.fromCache){got.add(col);if(got.size>=NSUB){clearTimeout(timer);setBanner('');window.LOADER&&LOADER.hide()}}
   if(col==='utenti'&&got.has('utenti')&&me.id&&!S.utenti[me.id]&&!presDone){presDone=true;put('utenti',me.id,{dal:today()}).catch(()=>{})}
-  names();render()},e=>{clearTimeout(timer);setBanner('Alcuni dati non sono raggiungibili ('+(e&&e.code||'errore')+'). Ricarica più tardi.')})}
+  names();render()},e=>{clearTimeout(timer);window.LOADER&&LOADER.hide();setBanner('Alcuni dati non sono raggiungibili ('+(e&&e.code||'errore')+'). Ricarica più tardi.')})}
 
 /* ---------- interfaccia comune ---------- */
 let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2600)}
@@ -990,13 +992,13 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').innerHTML&&!$('#
  const has=typeof claude!=='undefined'&&claude&&typeof claude.use==='function';
  if(has){try{[db,user,dl]=await Promise.all([claude.use('db'),claude.use('user'),claude.use('downloads')])}catch(_){}}
  if(db){mode='db';if(user){try{me.id=await user.id();me.owner=!!(await user.isOwner());me.edit=!!(await user.canEdit())}catch(_){}}
-  timer=setTimeout(()=>setBanner('I dati non rispondono ancora: quello che vedi potrebbe non essere aggiornato.'),10000);
+  timer=setTimeout(()=>{setBanner('I dati non rispondono ancora: quello che vedi potrebbe non essere aggiornato.');window.LOADER&&LOADER.hide()},10000);
   const SUBS=['clienti','presidi','interventi','agenda','utenti','ruoli','articoli','movimenti','fornitori','marche','richieste',...(window.SBX?['_profili']:[])];NSUB=SUBS.length;SUBS.forEach(sub);
   db.doc('impostazioni/numerazione').onSnapshot(s=>{S.num=s.exists?{lettere:true,...s.data()}:{lettere:true};render()},()=>{});
   db.doc('impostazioni/listino').onSnapshot(s=>{S.listino=s.exists?(s.data()||{}):{};render()},()=>{});
   db.doc('impostazioni/periodicita').onSnapshot(s=>{S.per=s.exists?(s.data().tipi||{}):{};render()},()=>{})}
  else{mode='local';me={id:'u1',owner:true,edit:true};Object.assign(S,demo());Object.assign(NAMES,{u1:'Ufficio',t1:'Marco Rizzo',t2:'Luca Ferrara'});S.utenti={u1:{},t1:{},t2:{}};S.ruoli={t1:{ruolo:'tecnico'},t2:{ruolo:'tecnico'}};
-  setBanner('Anteprima con dati di esempio inventati: le modifiche non vengono salvate.')}
+  setBanner('Anteprima con dati di esempio inventati: le modifiche non vengono salvate.');window.LOADER&&LOADER.hide()}
  render()})();
 }
 </script>

@@ -16,6 +16,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .mut{color:var(--mut)}.sp{flex:1}.nw{white-space:nowrap}.num{text-align:right;font-variant-numeric:tabular-nums}
 </style></head><body>
+<script src="/lib/loader.js?v=1"></script><script>LOADER.show('Caricamento dei dati…',{subito:true,da:35})</script>
+
 
 <style>
 :root{--W:1480px}.top{padding:18px max(4vw,16px) 0}.topbar{max-width:var(--W);margin:0 auto;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
@@ -195,7 +197,7 @@ $('#esci').onclick=async()=>{await SB.auth.signOut();location.href='/'};
  $('#chi').textContent=ME.nome||ME.email;
  SB.from('profili').update({ultimo_accesso:new Date().toISOString()}).eq('id',ME.id).then(()=>{});
  SB.auth.onAuthStateChange(ev=>{if(ev==='SIGNED_OUT')location.href='/'});
- try{await carica();render()}catch(e){MAIN.innerHTML='<div class="card"><p class="empty">Non riusciamo a caricare i tuoi dati in questo momento. Riprova tra poco.</p></div>'}
+ try{await carica();render();window.LOADER&&LOADER.hide()}catch(e){window.LOADER&&LOADER.hide();MAIN.innerHTML='<div class="card"><p class="empty">Non riusciamo a caricare i tuoi dati in questo momento. Riprova tra poco.</p></div>'}
 })();
 }
 </script>

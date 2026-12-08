@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Accesso · Sicurtech Antincendio</title>
-<link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
+<link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css"><script src="/lib/loader.js?v=1"></script>
 <style>
 /* VOICE: porta d'ingresso sobria e rassicurante
    IDEA: il cartellino di manutenzione: una scheda bianca con il marchio, appesa su fondo pietra
@@ -17,6 +17,7 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 .box{width:min(440px,100%);background:var(--card);border-radius:30px;box-shadow:var(--sh);padding:42px 38px 30px;position:relative;overflow:hidden;text-align:center;animation:in .5s cubic-bezier(.22,1,.36,1)}
 @media(max-width:480px){.box{padding:34px 22px 24px}}
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
+.box,.mk{transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}body.esce .box{opacity:0;transform:translateY(-8px) scale(.97)}body.esce .mk{opacity:0}
 .box::before{content:"";position:absolute;left:50%;top:0;width:96px;height:5px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:var(--red)}
 .logo{height:44px;width:auto;display:block;margin:0 auto 26px}
 .eyb{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);margin-bottom:12px;padding:6px 14px;border-radius:30px;background:var(--bg)}.eyb i{width:18px;height:2px;background:var(--red);display:block}
@@ -100,7 +101,14 @@ const traduci = e => {
   if (/fetch|network/i.test(t)) return 'Connessione assente: controlla internet e riprova.';
   return 'Non è stato possibile completare l’operazione. ' + t;
 };
-async function vai() { const p = await mioProfilo(); if (!p || !p.ruolo) { await SB.auth.signOut(); vedi('v-login'); $('#bLogin').disabled = false; $('#bLogin').textContent = 'Accedi'; msg('#mLogin', 'Il tuo accesso non è attivo. Contatta l’ufficio Sicurtech.'); return; } location.replace(paginaPer(p)); }
+async function vai() {
+  document.body.classList.add('esce'); LOADER.show('Accesso in corso…');
+  const p = await mioProfilo();
+  if (!p || !p.ruolo) { await SB.auth.signOut(); await LOADER.hide(); document.body.classList.remove('esce'); vedi('v-login'); $('#bLogin').disabled = false; $('#bLogin').textContent = 'Accedi'; msg('#mLogin', 'Il tuo accesso non è attivo. Contatta l’ufficio Sicurtech.'); return; }
+  const nome = String(p.nome || '').trim().split(/\s+/)[0];
+  LOADER.set(nome ? 'Benvenuto, <b>' + nome.replace(/[<>&]/g, '') + '</b>' : 'Benvenuto', 75);
+  await LOADER.done(); location.replace(paginaPer(p));
+}
 
 document.addEventListener('click', e => { const b = e.target.closest('[data-mostra]'); if (!b) return; const i = $('#' + b.dataset.mostra); const on = i.type === 'password'; i.type = on ? 'text' : 'password'; b.textContent = on ? 'Nascondi' : 'Mostra'; });
 $('#toReset').onclick = () => { $('#em2').value = $('#em').value; vedi('v-reset'); $('#em2').focus(); };
