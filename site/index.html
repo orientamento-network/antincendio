@@ -33,6 +33,7 @@ input:focus-visible{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rg
 .msg{margin:14px 0 0;padding:10px 14px;border-radius:14px;font-size:14px;display:none}
 .msg.on{display:block}.msg.ko{background:light-dark(#fbe7ea,#3d181d);color:var(--redt)}.msg.ok{background:light-dark(#e7f3eb,#17301f);color:light-dark(#1d7440,#62d08f)}
 .foot{margin-top:22px;font-size:13px;color:var(--mut);border-top:1px solid var(--line);padding-top:16px;line-height:1.5}
+.mk{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mut);text-align:center}.mk img{height:56px;width:auto;display:block}.mk .t{font-size:10px;letter-spacing:.22em;text-transform:uppercase}
 .sub{font-size:12px;color:var(--mut);text-align:center;letter-spacing:.04em;display:flex;align-items:center;gap:8px}.sub svg{width:14px;height:14px}
 .v{display:none}.v.on{display:block}
 .pw{position:relative;display:block}.pw input{padding-right:78px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:6px}
@@ -80,7 +81,7 @@ input:focus-visible{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rg
   <div class="msg" id="mNuova" role="status"></div>
  </section>
 </main>
-<div class="sub"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3 5 6v5c0 4.4 3 8.3 7 9.5 4-1.2 7-5.1 7-9.5V6z"/><path d="m9 12 2 2 4-4"/></svg>Accesso protetto · Sicurtech Outsourcing &amp; Safety</div>
+<div class="mk"><span class="t">Sicurtech è un marchio di</span><img src="/logo-orientamento.png" alt="Orientamento" width="94" height="56"><span>Orientamento Group s.r.l.</span></div>
 
 <script src="/lib/supabase.js"></script>
 <script src="/lib/sb.js"></script>

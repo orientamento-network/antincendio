@@ -35,7 +35,8 @@ nav a.on{color:#fff}nav a:not(.on):hover{color:var(--redt)}
 </div></header>
 
 <style>
-.wrap{max-width:calc(var(--W) + 2*max(4vw,16px));margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 80px}
+.mfoot{max-width:calc(var(--W) + 2*max(4vw,16px));margin:0 auto;padding:22px max(4vw,16px) 34px;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12px;color:var(--mut);text-align:center}.mfoot img{height:56px;width:auto;display:block}.mfoot .t{font-size:10px;letter-spacing:.22em;text-transform:uppercase}
+.wrap{max-width:calc(var(--W) + 2*max(4vw,16px));margin:0 auto;padding:clamp(20px,3vw,36px) max(4vw,16px) 40px}
 .head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:20px}.head p{margin:6px 0 0}
 .eyb2{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);background:var(--card);padding:7px 14px;border-radius:30px;margin-bottom:14px;box-shadow:var(--sh)}.eyb2 i{width:18px;height:2px;background:var(--red);display:block}
 .card{background:var(--card);border-radius:24px;padding:22px;margin-bottom:18px;box-shadow:var(--sh)}.card>h3{margin-bottom:12px}
@@ -64,6 +65,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}.t th{text-align:left
 @media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8.5em}.stack td::before{content:attr(data-l);float:inline-start;width:8em;margin-inline-start:-8.5em;color:var(--mut);font-size:13px}.stack td:empty{display:none}}
 </style>
 <main class="wrap" id="main"><p class="mut">Caricamento dei tuoi dati…</p></main>
+<footer class="mfoot"><span class="t">Sicurtech è un marchio di</span><img src="/logo-orientamento.png" alt="Orientamento" width="94" height="56"><span>Orientamento Group s.r.l.</span></footer>
 <div id="toast" role="status"></div>
 
 <script src="/lib/supabase.js"></script>
@@ -158,12 +160,12 @@ function registro(){const c=D.cliente,T=tipi(),ps=attivi(),ints=D.interventi.sli
  ${ps.map(p=>{const s=prossima(p);return `<tr><td>${esc(numLab(p))}</td><td>${esc(T[p.tipo]?.nome||p.tipo)}</td><td>${esc(presDescr(p))}</td><td>${esc(p.matricola||'')}</td><td>${esc(p.ubic||'')}</td><td>${it(p.fab)}</td><td>${it(p.ult?.ctrl)}</td><td>${it(p.ult?.rev)}</td><td>${it(p.ult?.coll||p.ult?.prova)}</td><td>${s?esc(OPSH[s.k])+' '+it(s.due):'—'}</td><td>${esc(ST[worst(p)])}</td></tr>`}).join('')}</table>
  <h3>Registrazione degli interventi</h3><table><tr><th>Data</th><th>Tipo di intervento</th><th>Presidi verificati</th><th>Esiti e anomalie</th><th>Firma per il cliente</th></tr>
  ${ints.map(i=>{const r=i.righe||[],an=r.filter(x=>x.esito!=='conforme'||x.note);return `<tr><td>${it(i.data)}</td><td>${esc(i.tipo)}</td><td>${r.length}</td><td>${an.length?an.map(x=>`${esc(numLab(x))}: ${esc(x.esito)}${x.note?' – '+esc(x.note):''}`).join('<br>'):'Tutti conformi'}</td><td>${esc(i.firm||'')}</td></tr>`}).join('')||'<tr><td colspan="5">Nessun intervento registrato.</td></tr>'}</table>
- <p style="margin-top:40px">Firma del responsabile dell'attività ______________________________</p></body></html>`}
+ <p style="margin-top:40px">Firma del responsabile dell'attività ______________________________</p><p style="margin-top:28px;padding-top:6px;border-top:1px solid #ccc;font-size:10px;color:#777">Sicurtech è un marchio di Orientamento Group s.r.l.</p></body></html>`}
 function rapportino(i){const c=D.cliente,T=tipi(),rr=i.righe||[];
  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rapportino ${it(i.data)}</title><style>${docCss}</style></head><body><h2>Rapporto di intervento sui presidi antincendio</h2><div>${esc(i.tipo)} · ${it(i.data)}</div>
  <table><tr><th>Cliente</th><td>${esc(c.nome||'')}</td><th>Indirizzo</th><td>${esc(c.indirizzo||'')}</td></tr><tr><th>Presidi verificati</th><td colspan="3">${rr.length} · ${esiti(i)}</td></tr></table>
  <table><tr><th>N.</th><th>Presidio</th><th>Matricola</th><th>Ubicazione</th><th>Operazioni eseguite</th><th>Esito</th><th>Note</th></tr>${rr.map(r=>`<tr><td>${esc(numLab(r))}</td><td>${esc(T[r.tipo]?.nome||r.tipo)}</td><td>${esc(r.matricola||'')}</td><td>${esc(r.ubic||'')}</td><td>${(r.ops||[]).map(k=>esc(OPS[k]||k)).join(', ')}</td><td>${esc(r.esito)}${r.esito==='non conforme'?' – FUORI SERVIZIO':''}</td><td>${esc(r.note||'')}${r.nuovaMatr?' Nuovo presidio matr. '+esc(r.nuovaMatr):''}</td></tr>`).join('')}</table>
- ${i.note?`<p><b>Note:</b> ${esc(i.note)}</p>`:''}<p style="margin-top:30px">Firmato per il cliente: ${esc(i.firm||'______________________')}</p></body></html>`}
+ ${i.note?`<p><b>Note:</b> ${esc(i.note)}</p>`:''}<p style="margin-top:30px">Firmato per il cliente: ${esc(i.firm||'______________________')}</p><p style="margin-top:28px;padding-top:6px;border-top:1px solid #ccc;font-size:10px;color:#777">Sicurtech è un marchio di Orientamento Group s.r.l.</p></body></html>`}
 
 /* ---------- navigazione ---------- */
 const VIEWS={riepilogo:vRiepilogo,presidi:vPresidi,interventi:vInterventi,richieste:vRichieste};
