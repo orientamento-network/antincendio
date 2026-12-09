@@ -880,8 +880,8 @@ function perForm(cid,id){const p=id?S._profili[id]||{}:{};const nuovo=!id;
   {k:'sesso',l:'Sesso',t:'select',opts:[['','—'],['M','Maschio'],['F','Femmina']],half:1},{k:'nascita',l:'Data di nascita',t:'date',half:1},
   {k:'luogo',l:'Comune o stato estero di nascita',ph:'es. Milazzo, oppure Francia',list:[]},
   {k:'qualifica',l:'Qualifica',ph:'es. Datore di lavoro, RSPP, Addetto antincendio',list:QUAL},
-  {k:'email',l:'Email di accesso',t:'email',req:1,half:1},{k:'telefono',l:'Telefono',t:'tel',half:1}],v0,
-  async v=>{const dati={nome:v.nome,cognome:v.cognome,cf:v.cf||null,sesso:v.sesso||null,nascita:v.nascita||null,luogo:v.luogo||null,qualifica:v.qualifica||null,telefono:v.telefono||null};
+  {k:'email',l:'Email di accesso',t:'email',req:1}],v0,
+  async v=>{const dati={nome:v.nome,cognome:v.cognome,cf:v.cf||null,sesso:v.sesso||null,nascita:v.nascita||null,luogo:v.luogo||null,qualifica:v.qualifica||null};
    try{if(nuovo){toast('Invio dell’invito…');const r=await SBX.invita(v.email,'cliente',cid,v.nome);
      let pid=r.id;if(!pid){const q=await SB.from('profili').select('id').eq('email',v.email).maybeSingle();pid=q.data&&q.data.id}
      if(pid)await SBX.anagrafica(pid,dati);toast('Invito inviato a '+v.email)}
