@@ -48,11 +48,14 @@ Deno.serve(async (req) => {
       const ruolo = ["cliente", "tecnico", "admin"].includes(b.ruolo) ? b.ruolo : "cliente";
       if (ruolo !== "cliente" && !admin) return json({ error: "Solo un amministratore può invitare tecnici" }, 403);
       const cliente_id = ruolo === "cliente" ? String(b.cliente_id || "") : null;
+      let azienda = "";
       if (ruolo === "cliente") {
-        const { data: c } = await sb.from("clienti").select("id").eq("id", cliente_id).maybeSingle();
+        const { data: c } = await sb.from("clienti").select("id, data").eq("id", cliente_id).maybeSingle();
         if (!c) return json({ error: "Cliente non trovato" }, 400);
+        azienda = String((c.data && c.data.nome) || "").slice(0, 160);
       }
       const nome = String(b.nome || "").slice(0, 120);
+      const meta = ruolo === "cliente" ? { nome, azienda } : { nome, azienda: "Sicurtech", ruolo_azienda: ruolo === "admin" ? "Ufficio" : "Tecnico" };
       const redirectTo = sito + "/?imposta=1";
 
       // Esiste già un profilo con questa email?
@@ -60,12 +63,13 @@ Deno.serve(async (req) => {
       if (esist) {
         if (esist.ruolo !== ruolo || (ruolo === "cliente" && esist.cliente_id !== cliente_id))
           return json({ error: "Questa email ha già un accesso con un altro ruolo o un'altra azienda" }, 409);
+        await sb.auth.admin.updateUserById(esist.id, { user_metadata: meta });
         if (esist.ultimo_accesso) {
           const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo });
           if (error) return json({ error: error.message }, 400);
           return json({ ok: true, inviata: "recupero" });
         }
-        const { error } = await sb.auth.admin.inviteUserByEmail(email, { redirectTo });
+        const { error } = await sb.auth.admin.inviteUserByEmail(email, { redirectTo, data: meta });
         if (error) {
           // invito già accettato ma mai entrato: mandiamo il recupero password
           const r = await sb.auth.resetPasswordForEmail(email, { redirectTo });
@@ -75,7 +79,7 @@ Deno.serve(async (req) => {
         return json({ ok: true, inviata: "invito" });
       }
 
-      const { data: inv, error } = await sb.auth.admin.inviteUserByEmail(email, { redirectTo, data: { nome } });
+      const { data: inv, error } = await sb.auth.admin.inviteUserByEmail(email, { redirectTo, data: meta });
       if (error || !inv?.user) return json({ error: error?.message || "Invito non riuscito" }, 400);
       const { error: e2 } = await sb.from("profili").upsert({ id: inv.user.id, email, nome, ruolo, cliente_id });
       if (e2) return json({ error: e2.message }, 500);
