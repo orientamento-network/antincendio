@@ -156,7 +156,7 @@
     Object.defineProperty(el, 'value', { configurable: true, get() { return P.get.call(el); }, set(x) { P.set.call(el, x); v.value = vedi(x); if (cur === o) disegna(0); } });
     new MutationObserver(() => { v.disabled = el.disabled; v.readOnly = el.readOnly; }).observe(el, { attributes: true, attributeFilter: ['disabled', 'readonly'] });
     if (el.labels) for (const l of el.labels) l.addEventListener('click', e => { if (e.target === l || !w.contains(e.target)) { e.preventDefault(); v.focus(); } });
-    v.addEventListener('focus', () => { if (!v.readOnly && !v.disabled) apri(o); });
+    v.addEventListener('focus', () => { if (!v.readOnly && !v.disabled) { apri(o); setTimeout(() => { try { v.select(); } catch (_) {} }, 0); } });
     v.addEventListener('click', () => { if (!v.readOnly && !v.disabled) apri(o); });
     v.addEventListener('keydown', e => tasti(o, e));
     v.addEventListener('input', e => { e.stopPropagation(); v.value = v.value.replace(/[^\d\/.\-\s]/g, ''); const k = leggi(v.value); if (k && cur === o) { foc = daIso(k); mese = new Date(foc.getFullYear(), foc.getMonth(), 1); disegna(0); } });
