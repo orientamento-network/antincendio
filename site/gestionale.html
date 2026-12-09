@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/datepick.js?v=1"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/datepick.js?v=2"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -183,7 +183,7 @@ fieldset.chk{border:1px solid var(--line);border-radius:12px;padding:10px 14px 1
 .pc{border:0;border-left:6px solid var(--line);border-radius:20px;box-shadow:var(--sh)}
 .seg button{border-radius:30px;font-weight:500}
 .in,.fl input,.fl select,.fl textarea{border-radius:14px}
-.foot{border:0;border-radius:24px;box-shadow:0 -6px 30px rgba(30,30,35,.10)}
+.foot{position:static;border:0;border-radius:28px;box-shadow:var(--sh);padding:24px;margin-top:22px}.foot>h3{margin:0 0 4px}.foot>.mut{margin:0 0 16px;font-size:14px}
 .dlg{border-radius:28px;padding:26px}
 .ov{background:rgba(20,20,22,.42);backdrop-filter:blur(4px)}
 .ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}html:has(#modal .ov),html:has(#modal2 .ov){overflow:hidden}html:has(#modal .ov) body,html:has(#modal2 .ov) body{overflow:hidden;touch-action:none}.ov{touch-action:pan-y}
@@ -589,7 +589,7 @@ function vRapportino(){
    <div class="ops">${Object.keys(OPS).filter(k=>T[p.tipo]?.[k]).map(k=>`<label><input type="checkbox" data-op="${k}" data-id="${p.id}"${r.ops[k]?' checked':''}>${OPSH[k]}${sc[k]?.due?` <span class="mut" style="font-size:13px">(scad. ${it(sc[k].due)})</span>`:''}</label>`).join('')}</div>
    <input class="in" data-rn="note" data-id="${p.id}" value="${esc(r.note)}" placeholder="Note e anomalie riscontrate" aria-label="Note">
    ${r.esito==='sostituito'?`<input class="in" style="margin-top:8px" data-rn="nm" data-id="${p.id}" value="${esc(r.nm)}" placeholder="Matricola del nuovo presidio installato" aria-label="Nuova matricola">`:''}</div>`}}
- return html+`<div class="foot"><div class="frow"><label class="fl" for="rF"><span>Nome di chi firma per il cliente</span><input id="rF" data-r="firm" value="${esc(R.firm)}"></label><label class="fl" for="rN"><span>Note generali</span><input id="rN" data-r="note" value="${esc(R.note)}"></label></div>
+ return html+`<div class="foot"><h3>Chiusura del rapportino</h3><p class="mut">Quando hai compilato tutti i presidi, inserisci chi firma per il cliente, eventuali note e l’importo, poi salva.</p><div class="frow"><label class="fl" for="rF"><span>Nome di chi firma per il cliente</span><input id="rF" data-r="firm" value="${esc(R.firm)}"></label><label class="fl" for="rN"><span>Note generali</span><input id="rN" data-r="note" value="${esc(R.note)}"></label></div>
  ${uff()?(()=>{const c=calcImp(R);return `<div class="frow"><label class="fl" for="rI"><span>Importo intervento (€)</span><input id="rI" data-r="imp" inputmode="decimal" value="${esc(R.impMan?R.imp:String(c).replace('.',','))}"></label><p class="hint" style="align-self:end;margin-bottom:10px">${hasListino()||econ(R.clienteId).modo==='forfait'||econ(R.clienteId).modo==='canone'?`${esc(econTxt(R.clienteId))}: <b>${eur(c)}</b>${R.impMan?' · <a href="#" data-a="r-ricalc">usa questo</a>':''}`:'Nessun listino prezzi: imposta i prezzi in Impostazioni per il calcolo automatico.'}</p></div>`})():''}<div class="btns" style="align-items:center"><span><b>${fatti}</b> di ${ps.length} presidi compilati</span><span class="sp"></span><button class="b2" data-a="r-cancel">Annulla</button><button class="b" data-a="r-save" id="rS">Salva rapportino</button></div></div>`}
 async function salvaRapp(){const ent=Object.entries(R.righe).filter(([pid,r])=>r.esito&&S.presidi[pid]);
  if(!R.clienteId)return toast('Scegli il cliente');if(!ent.length)return toast('Indica l’esito di almeno un presidio');

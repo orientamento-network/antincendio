@@ -69,7 +69,6 @@
   let pop, cur = null, mese = null, foc = null, modo = 'giorni';
   function crea() {
     if (pop) return;
-    const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st);
     pop = document.createElement('div'); pop.id = 'dpop'; pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-label', 'Scegli una data');
     document.body.appendChild(pop);
     pop.addEventListener('mousedown', e => e.preventDefault());
@@ -166,7 +165,7 @@
     b.addEventListener('click', () => { if (cur === o) chiudi(); else { v.focus(); apri(o); } });
   }
   function cerca(root) { (root.querySelectorAll ? root : document).querySelectorAll('input[type="date"]:not([data-dp])').forEach(migliora); }
-  function avvia() { cerca(document); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('input[type="date"]')) migliora(n); else cerca(n); } }).observe(document.body, { childList: true, subtree: true }); }
+  function avvia() { const st = document.createElement('style'); st.textContent = CSS; document.head.appendChild(st); cerca(document); new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches && n.matches('input[type="date"]')) migliora(n); else cerca(n); } }).observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', avvia); else avvia();
   window.DATEPICK = { leggi, vedi };
 })();
