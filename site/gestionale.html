@@ -186,6 +186,7 @@ fieldset.chk{border:1px solid var(--line);border-radius:12px;padding:10px 14px 1
 .foot{border:0;border-radius:24px;box-shadow:0 -6px 30px rgba(30,30,35,.10)}
 .dlg{border-radius:28px;padding:26px}
 .ov{background:rgba(20,20,22,.42);backdrop-filter:blur(4px)}
+.ov{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}html:has(#modal .ov),html:has(#modal2 .ov){overflow:hidden}html:has(#modal .ov) body,html:has(#modal2 .ov) body{overflow:hidden;touch-action:none}.ov{touch-action:pan-y}
 .catt{font:500 20px Jost,sans-serif;color:var(--redt);letter-spacing:-.01em}
 .vis{border-color:var(--line)}
 .chip{font-weight:500}
