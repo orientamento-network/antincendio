@@ -32,8 +32,8 @@ nav a.on{color:#fff}nav a:not(.on):hover{color:var(--redt)}
 .acc i{font-style:normal;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;background:var(--red);color:#fff;font-weight:500;font-size:13px;letter-spacing:.04em}
 @media(max-width:1100px){.acc{padding-right:5px}.acc span{display:none}}
 .prof{display:flex;align-items:center;gap:18px;margin-bottom:16px}.prof i{font-style:normal;display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:var(--red);color:#fff;font-size:22px;font-weight:500;flex:none}.prof h3{margin:0}.prof p{margin:2px 0 0;color:var(--mut)}
-.kv{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px 16px;margin:0;font-size:15px}.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}
-.accf .fl input{width:100%}.accf .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acch{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acch input{flex:1;min-width:160px}
+.kv{display:grid;grid-template-columns:minmax(120px,38%) 1fr;gap:10px 16px;margin:0;font-size:15px}.kv dt{color:var(--mut)}.kv dd{margin:0;overflow-wrap:anywhere}.sezh{margin:22px 0 12px;padding-top:18px;border-top:1px solid var(--line)}
+.accf{align-items:start}.accf .fl input{width:100%}.accf .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:6px}.acch{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.acch input{flex:1;min-width:160px}
 @media(max-width:900px){nav{order:3;width:100%}}@media(max-width:600px){.brand .bsep,.brand .eyb{display:none}}
 </style>
 <header class="top"><div class="topbar">
@@ -185,15 +185,12 @@ function vAccount(){const c=D.cliente||{},row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v
  return `<div class="head"><div><div class="eyb2">Area clienti <i></i> Account</div><h1>Il mio account</h1><p class="mut">I tuoi dati e quelli della tua azienda registrati da Sicurtech.</p></div><span style="flex:1"></span><button class="b2" data-a="esci">Esci</button></div>
  <div class="grid2 accf"><div class="card"><div class="prof"><i>${esc(inizMie())}</i><div><h3>${esc(nomeMio())}</h3><p>${esc(ME.qualifica||'Referente')} · ${esc(c.nome||'')}</p></div></div>
   <dl class="kv">${row('Codice fiscale',ME.cf)}${row('Nato/a a',nato)}${row('Sesso',ME.sesso==='F'?'Femmina':ME.sesso==='M'?'Maschio':'')}${row('Qualifica',ME.qualifica)}${row('Email di accesso',ME.email)}</dl>
-  <label class="fl" for="acT" style="margin-top:16px"><span>Telefono</span><span class="acch"><input id="acT" type="tel" value="${esc(ME.telefono||'')}" autocomplete="tel"><button class="b2" data-a="acc-tel">Salva</button></span></label>
-  <p class="mut" style="font-size:13px;margin:6px 0 0">Per correggere nome, codice fiscale o qualifica scrivi a Sicurtech dalla sezione Richieste.</p></div>
- <div class="card"><h3>La tua azienda</h3><dl class="kv">${row('Ragione sociale',c.nome)}${row('Partita IVA',c.piva)}${row('Indirizzo',c.indirizzo)}${row('Telefono',c.tel)}${row('Email',c.email)}${row('Referente',c.referente)}</dl>
-  ${!(c.piva||c.indirizzo||c.tel||c.email)?'<p class="mut" style="font-size:14px">Gli altri dati dell’azienda non sono ancora stati inseriti.</p>':''}</div>
+  <h3 class="sezh">La tua azienda</h3><dl class="kv">${row('Ragione sociale',c.nome)}${row('Partita IVA',c.piva)}${row('Indirizzo',c.indirizzo)}${row('Telefono',c.tel)}${row('Email',c.email)}${row('Referente',c.referente)}</dl>
+  <p class="mut" style="font-size:13px;margin:16px 0 0">Se qualche dato non è corretto scrivi a Sicurtech dalla sezione Richieste.</p></div>
  <div class="card"><h3>Cambia password</h3><p class="mut" style="font-size:14px">Almeno 8 caratteri, con lettere e numeri.</p>
   <label class="fl" for="acP1"><span>Nuova password</span><input id="acP1" type="password" autocomplete="new-password"></label>
   <label class="fl" for="acP2"><span>Ripeti la nuova password</span><input id="acP2" type="password" autocomplete="new-password"></label>
   <div class="btns"><button class="b" data-a="acc-pw">Cambia password</button></div></div></div>`}
-async function accTel(){const t=$('#acT').value.trim();const {error}=await SB.from('profili').update({telefono:t||null}).eq('id',ME.id);if(error)return toast('Telefono non salvato');ME.telefono=t;toast('Telefono salvato')}
 async function accPw(){const a=$('#acP1').value,b=$('#acP2').value;if(a.length<8||!/[a-z]/i.test(a)||!/\d/.test(a))return toast('Almeno 8 caratteri, con lettere e numeri');if(a!==b)return toast('Le due password non coincidono');
  const {error}=await SB.auth.updateUser({password:a});if(error)return toast(/different/i.test(error.message)?'La nuova password è uguale a quella attuale':'Password non cambiata');$('#acP1').value=$('#acP2').value='';toast('Password cambiata')}
 async function esci(){window.LOADER&&LOADER.show('Uscita in corso…',{da:30});await SB.auth.signOut();window.LOADER&&await LOADER.done('A presto!');location.href='/'}
@@ -208,7 +205,7 @@ function render(){view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'rie
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});addEventListener('resize',()=>{INDP=null;indTo($('#nav a.on'))});
 document.addEventListener('pointerdown',e=>{const a=e.target.closest('#nav a');if(a){document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x===a));indTo(a)}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
- if(a==='esci')return esci();if(a==='acc-tel')return accTel();if(a==='acc-pw')return accPw();
+ if(a==='esci')return esci();if(a==='acc-pw')return accPw();
  if(a==='go')location.hash='#'+id;else if(a==='cat'){fCat=id;render()}else if(a==='vai-st'){fSt=id;fCat='tutti';if(location.hash!=='#presidi')location.hash='#presidi';else render()}
  else if(a==='reg')scarica('Registro antincendio '+(D.cliente.nome||'')+' '+it(today()).replace(/\//g,'-')+'.html',registro());
  else if(a==='rapp'){const i=D.interventi.find(x=>x.id===id);if(i)scarica('Rapportino '+it(i.data).replace(/\//g,'-')+'.html',rapportino(i))}});
