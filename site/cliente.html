@@ -201,7 +201,7 @@ function indTo(a){const c=$('#nav'),ind=c.querySelector('.ind');if(!a){ind.style
  if(pv&&pv.join()!==t.join()&&!matchMedia('(prefers-reduced-motion: reduce)').matches)ind.animate([{transform:`translate(${pv[0]}px,${pv[1]}px) scale(${pv[2]/t[2]},${pv[3]/t[3]})`},{transform:`translate(${t[0]}px,${t[1]}px) scale(1,1)`}],{duration:560,easing:'cubic-bezier(.22,1,.36,1)'});INDP=t}
 function render(){view=VIEWS[location.hash.slice(1)]?location.hash.slice(1):'riepilogo';
  document.querySelectorAll('#nav a').forEach(a=>a.classList.toggle('on',a.dataset.k===view));requestAnimationFrame(()=>indTo($('#nav a.on')));
- MAIN.innerHTML=VIEWS[view]();accChip()}
+ MAIN.innerHTML=VIEWS[view]();accChip();document.title=({riepilogo:'Riepilogo',presidi:'Presidi',interventi:'Interventi',richieste:'Richieste',account:'Il mio account'}[view]||'Area clienti')+' · Sicurtech'}
 addEventListener('hashchange',()=>{render();scrollTo(0,0)});addEventListener('resize',()=>{INDP=null;indTo($('#nav a.on'))});
 document.addEventListener('pointerdown',e=>{const a=e.target.closest('#nav a');if(a){document.querySelectorAll('#nav a').forEach(x=>x.classList.toggle('on',x===a));indTo(a)}},true);
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;

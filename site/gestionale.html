@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Gestionale · Sicurtech Antincendio</title>
+<title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
 <script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/shim.js"></script>
 <style>
@@ -373,6 +373,7 @@ function render(){
  const y=scrollY;
  MAIN.innerHTML=base==='cliente'?vCliente(v.slice(8)):(VIEWS[base]||VIEWS[uff()?'cruscotto':'oggi'])();
  MAIN.querySelectorAll('[data-seg]').forEach(c=>segTo(c,c.querySelector(':scope>button.on')));
+ {const lab=(NAV[role()].find(([k])=>k===base)||[,''])[1];document.title=(base==='cliente'?(cliN(v.slice(8))||'Cliente')+' · Clienti':lab||(base==='account'?'Il mio account':'Antincendio'))+' · Sicurtech'}
  {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||(base==='account'?'Account':'Antincendio'))}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
  scrollTo(0,y);
 }
