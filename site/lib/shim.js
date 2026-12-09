@@ -33,8 +33,8 @@
       return;
     }
     if (col === '_profili') {
-      const r = await tutte(() => SB.from('profili').select('id,nome,email,ruolo,cliente_id,creato,ultimo_accesso'));
-      cache[col] = {}; r.forEach(p => { cache[col][p.id] = p; NOMI[p.id] = p.nome || p.email; });
+      const r = await tutte(() => SB.from('profili').select('*'));
+      cache[col] = {}; r.forEach(p => { cache[col][p.id] = p; NOMI[p.id] = ((p.nome || '') + ' ' + (p.cognome || '')).trim() || p.email; });
       return;
     }
     if (col === 'ruoli') { cache[col] = {}; return; }
@@ -154,6 +154,7 @@
     invita: (email, ruolo, cliente_id, nome) => funzione({ azione: 'invita', email, ruolo, cliente_id, nome }),
     reinvia: (email, ruolo, cliente_id) => funzione({ azione: 'reinvia', email, ruolo, cliente_id }),
     rimuovi: (id) => funzione({ azione: 'rimuovi', id }),
+    anagrafica: async (id, dati) => { const { error } = await SB.from('profili').update(dati).eq('id', id); if (error) throw new Error(/column|schema cache/i.test(error.message) ? 'Manca l’aggiornamento del database (script 03_anagrafica.sql)' : 'Dati non salvati: ' + error.message); ricarica('_profili'); },
     esci: async () => { if (window.LOADER) LOADER.show('Uscita in corso…', { da: 30 }); await SB.auth.signOut(); if (window.LOADER) await LOADER.done('A presto!'); location.href = '/'; },
     salvaNome: async (nome) => { const { error } = await SB.from('profili').update({ nome }).eq('id', ME.id); if (error) throw new Error('Nome non salvato'); ME.nome = nome; NOMI[ME.id] = nome; ricarica('utenti'); ricarica('_profili'); },
     password: async (pw) => { const { error } = await SB.auth.updateUser({ password: pw }); if (error) throw new Error(/different/i.test(error.message) ? 'La nuova password è uguale a quella attuale' : 'Password non cambiata: ' + error.message); },

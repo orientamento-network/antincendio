@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Gestionale · Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -90,6 +90,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}
 @media(min-width:601px){.imp .t th,.imp .t td{text-align:center}.imp .t th:first-child,.imp .t td:first-child{text-align:left}}.imp .t td .btns,.imp .t td>div{justify-content:center}
 .imp .card>h3{text-align:center}.imp .card>.head{text-align:left}.imp .card>.fl{margin-inline:auto;text-align:center}.imp .card>.fl input{text-align:center}
 .imp .card>label:has(#numLet){justify-content:center;flex-wrap:wrap}.imp .empty{text-align:center}
+.cfrow{display:flex;gap:8px;align-items:center}.cfrow input{flex:1;min-width:0}.t td b+small{display:block}
 fieldset.chk{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0 0 12px;width:100%}fieldset.chk legend{font-size:14px;color:var(--mut);padding:0 6px}
 .chg{display:flex;flex-wrap:wrap;gap:4px 16px;margin:8px 0 2px}.chg b{width:100%;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:500}.chg label{display:flex;align-items:center;gap:7px;font-size:15px;cursor:pointer;min-height:32px}.chg input{width:18px!important;height:18px!important;min-height:0!important;padding:0!important;margin:0;flex:none;accent-color:var(--red)}.chg b{cursor:pointer}
 .imp .card .scroll+.btns{margin-top:20px}.imp .card .scroll+p.mut{margin-top:16px}.nx{display:inline-block;padding:1px 8px;margin:0 2px;border-radius:20px;background:var(--bg);border:1px solid var(--line);font-weight:500;font-size:14px;color:var(--ink)}.imp .card>label:has(#numLet)>span{line-height:2}
@@ -338,6 +339,7 @@ function form(title,fields,vals,onOK,opt={}){
  if(opt.del)$('#dlgDel').onclick=async()=>{if(await ask(opt.delMsg||'Eliminare definitivamente?')){close();opt.del()}};
  F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)v[f.k]=f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
   for(const f of fields)if(f.req&&!v[f.k]){toast('Compila: '+f.l);F.elements[f.k].focus();return}
+  if(opt.check){const m=await opt.check(v);if(m){toast(m);return}}
   close();try{await onOK(v)}catch(_){}}}
 const cliOpts=(blank)=>[...(blank?[['','— scegli il cliente —']]:[]),...Object.entries(S.clienti).sort((a,b)=>a[1].nome.localeCompare(b[1].nome)).map(([id,c])=>[id,c.nome])];
 const tecOpts=()=>{const ids=new Set([...Object.keys(S.utenti),me.id].filter(Boolean));return [...ids].map(i=>[i,nm(i)])};
@@ -860,7 +862,7 @@ function rqForm(id){const r=S.richieste[id];if(!r)return;
 /* ---------- accessi (solo sul sito) ---------- */
 const quando=t=>{const d=new Date(t);return isNaN(d)?'':d.toLocaleDateString('it-IT',{day:'2-digit',month:'2-digit',year:'numeric'})+' alle '+d.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'})};
 function accTable(list,cl){const adm=window.SBX&&SBX.me&&SBX.me.ruolo==='admin';
- return list.length?`<table class="t stack"><thead><tr><th>Persona</th><th>Email</th>${cl?'':'<th>Ruolo</th>'}<th>Stato</th><th></th></tr></thead><tbody>${list.map(p=>`<tr><td><b>${esc(p.nome||'—')}</b>${p.id===SBX.me.id?' <span class="mut">(tu)</span>':''}</td><td>${esc(p.email)}</td>${cl?'':`<td>${p.ruolo==='admin'?'Amministratore':'Tecnico'}</td>`}<td data-l="Stato">${p.ultimo_accesso?`${chip('ok','Attivo')}<small>Ultimo accesso ${quando(p.ultimo_accesso)}</small>`:`${chip('vic','In attesa di conferma')}<small>${p.creato?'Invitato il '+quando(p.creato):'Invito inviato'}</small>`}</td><td class="nw">${p.id!==SBX.me.id&&(cl||adm)?`<button class="b3" data-a="acc-re" data-id="${p.id}">${p.ultimo_accesso?'Reimposta password':'Reinvia invito'}</button> <button class="b3 danger" data-a="acc-rm" data-id="${p.id}">Togli accesso</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nessun accesso.</p>'}
+ return list.length?`<table class="t stack"><thead><tr><th>Persona</th><th>Email</th>${cl?'':'<th>Ruolo</th>'}<th>Stato</th><th></th></tr></thead><tbody>${list.map(p=>`<tr><td><b>${esc(((p.nome||'')+' '+(p.cognome||'')).trim()||'—')}</b>${p.id===SBX.me.id?' <span class="mut">(tu)</span>':''}${cl&&p.qualifica?`<small>${esc(p.qualifica)}</small>`:''}</td><td>${esc(p.email)}</td>${cl?'':`<td>${p.ruolo==='admin'?'Amministratore':'Tecnico'}</td>`}<td data-l="Stato">${p.ultimo_accesso?`${chip('ok','Attivo')}<small>Ultimo accesso ${quando(p.ultimo_accesso)}</small>`:`${chip('vic','In attesa di conferma')}<small>${p.creato?'Invitato il '+quando(p.creato):'Invito inviato'}</small>`}</td><td class="nw">${cl?`<button class="b3" data-a="acc-per" data-id="${p.id}">Scheda</button> `:''}${p.id!==SBX.me.id&&(cl||adm)?`<button class="b3" data-a="acc-re" data-id="${p.id}">${p.ultimo_accesso?'Reimposta password':'Reinvia invito'}</button> <button class="b3 danger" data-a="acc-rm" data-id="${p.id}">Togli accesso</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p class="mut">Nessun accesso.</p>'}
 function accCliente(cid){if(!window.SBX)return'';const l=Object.values(S._profili).filter(p=>p.ruolo==='cliente'&&p.cliente_id===cid);
  return `<div class="card"><div class="head" style="margin-bottom:10px"><div><h3>Accesso all’area clienti</h3><p class="mut" style="font-size:14px;margin:4px 0 0">Le persone invitate vedono solo i dati di questo cliente: presidi, scadenze, rapportini, visite, e possono inviare richieste.</p></div><span class="sp"></span><button class="b3" data-a="acc-inv" data-id="${cid}">+ Invita una persona</button></div>${accTable(l,true)}</div>`}
 function accStaff(){if(!window.SBX)return null;const adm=SBX.me&&SBX.me.ruolo==='admin',l=Object.values(S._profili).filter(p=>p.ruolo!=='cliente').sort((a,b)=>(a.nome||a.email).localeCompare(b.nome||b.email));
@@ -868,6 +870,50 @@ function accStaff(){if(!window.SBX)return null;const adm=SBX.me&&SBX.me.ruolo===
 function accForm(cid,ruolo){const cl=ruolo==='cliente';
  form(cl?'Invita nell’area clienti · '+cliN(cid):'Invita una persona nel gestionale',[{k:'nome',l:'Nome e cognome',req:1},{k:'email',l:'Email',t:'email',req:1},...(cl?[]:[{k:'ruolo',l:'Ruolo',t:'select',opts:[['tecnico','Tecnico'],['admin','Amministratore (ufficio)']]}])],cl?{email:S.clienti[cid]?.email||''}:{ruolo:'tecnico'},
   async v=>{try{toast('Invio dell’invito…');await SBX.invita(v.email,cl?'cliente':v.ruolo,cl?cid:null,v.nome);toast('Invito inviato a '+v.email)}catch(e){toast(e.message)}},{ok:'Invia invito',pre:`<p class="hint">Arriverà un’email con il link per scegliere la password. Il link vale 24 ore: se scade, da qui puoi reinviarlo.</p>`})}
+const QUAL=['Datore di lavoro','Legale rappresentante','RSPP','ASPP','Preposto','Addetto antincendio','Responsabile manutenzione','Responsabile tecnico','Amministratore di condominio','Ufficio amministrativo','Referente aziendale'];
+function perForm(cid,id){const p=id?S._profili[id]||{}:{};const nuovo=!id;
+ const v0=nuovo?{email:S.clienti[cid]?.email||''}:{...p,nascita:p.nascita||''};
+ form(nuovo?'Invita nell’area clienti · '+cliN(cid):'Scheda persona · '+cliN(cid),[
+  {k:'nome',l:'Nome',req:1,half:1},{k:'cognome',l:'Cognome',req:1,half:1},
+  {k:'cf',l:'Codice fiscale',ph:'16 caratteri'},
+  {k:'sesso',l:'Sesso',t:'select',opts:[['','—'],['M','Maschio'],['F','Femmina']],half:1},{k:'nascita',l:'Data di nascita',t:'date',half:1},
+  {k:'luogo',l:'Comune o stato estero di nascita',ph:'es. Milazzo, oppure Francia',list:[]},
+  {k:'qualifica',l:'Qualifica',ph:'es. Datore di lavoro, RSPP, Addetto antincendio',list:QUAL},
+  {k:'email',l:'Email di accesso',t:'email',req:1,half:1},{k:'telefono',l:'Telefono',t:'tel',half:1}],v0,
+  async v=>{const dati={nome:v.nome,cognome:v.cognome,cf:v.cf||null,sesso:v.sesso||null,nascita:v.nascita||null,luogo:v.luogo||null,qualifica:v.qualifica||null,telefono:v.telefono||null};
+   try{if(nuovo){toast('Invio dell’invito…');const r=await SBX.invita(v.email,'cliente',cid,v.nome);
+     let pid=r.id;if(!pid){const q=await SB.from('profili').select('id').eq('email',v.email).maybeSingle();pid=q.data&&q.data.id}
+     if(pid)await SBX.anagrafica(pid,dati);toast('Invito inviato a '+v.email)}
+    else{await SBX.anagrafica(id,dati);toast('Dati salvati')}}catch(e){toast(e.message)}},
+  {ok:nuovo?'Invia invito':'Salva',pre:nuovo?`<p class="hint">Arriverà un’email con il link per scegliere la password. Il link vale 24 ore: se scade, da qui puoi reinviarlo.</p>`:'',
+   check:async v=>{v.nome=CF.capName(v.nome);v.cognome=CF.capName(v.cognome);v.cf=(v.cf||'').toUpperCase().replace(/[^A-Z0-9]/g,'');v.email=v.email.toLowerCase();
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(v.email))return 'Inserisci un indirizzo email valido.';
+    if(!nuovo&&v.email!==p.email)return 'L’email di accesso non si può cambiare da qui: togli l’accesso e invita di nuovo con il nuovo indirizzo.';
+    try{await CF.load()}catch(_){}
+    if(v.luogo&&CF.pronto){const c=CF.byLabel(v.luogo);if(!c)return 'Scegli il comune o lo stato di nascita dall’elenco.';v.luogo=CF.label(c)}
+    return CF.coerente(v)}});
+ if(!nuovo)$('#f_email').readOnly=true;
+ // iniziali maiuscole
+ for(const k of ['nome','cognome']){const el=$('#f_'+k);el.addEventListener('input',()=>{const pos=el.selectionStart,t=CF.capWords(el.value);if(t!==el.value){el.value=t;try{el.setSelectionRange(pos,pos)}catch(_){}}});el.addEventListener('blur',()=>el.value=CF.capName(el.value))}
+ // codice fiscale: lettura automatica e pulsante Calcola
+ const cf=$('#f_cf'),lab=cf.closest('label');cf.style.textTransform='uppercase';cf.maxLength=16;cf.autocomplete='off';cf.spellcheck=false;
+ const wrap=document.createElement('div');wrap.className='cfrow';cf.replaceWith(wrap);wrap.append(cf);
+ const bt=document.createElement('button');bt.type='button';bt.className='b3';bt.textContent='Calcola';bt.title='Calcola il codice fiscale da nome, cognome, sesso, data e luogo di nascita';wrap.append(bt);
+ const nt=document.createElement('p');nt.className='hint';nt.style.margin='4px 0 0';const NH='Scrivi il codice fiscale e sesso, data e luogo di nascita si compilano da soli. Oppure compila prima quei dati e premi «Calcola».';nt.textContent=NH;lab.append(nt);
+ const note=(t,k)=>{nt.textContent=t;nt.style.color=k==='err'?'var(--redt)':k==='ok'?'var(--okt,#2e7d32)':''};
+ cf.addEventListener('input',async()=>{const t=cf.value.toUpperCase().replace(/[^A-Z0-9]/g,'');if(t!==cf.value)cf.value=t;if(t.length<16)return note(NH);
+  const r=CF.read(t);if(!r)return note('Il codice fiscale non è valido: controlla di averlo scritto correttamente.','err');
+  $('#f_sesso').value=r.sesso;$('#f_nascita').value=r.nascita;try{await CF.load();const c=CF.byCod(r.cod);if(c)$('#f_luogo').value=CF.label(c)}catch(_){}
+  const n=CF.capName($('#f_nome').value),c2=CF.capName($('#f_cognome').value);const w=n&&c2&&CF.coerente({cf:t,nome:n,cognome:c2});
+  note(w?w:'Sesso, data e luogo di nascita compilati dal codice fiscale.',w?'err':'ok')});
+ bt.onclick=async()=>{try{await CF.load()}catch(_){return note('Non riesco a caricare l’elenco dei comuni, riprova tra poco.','err')}
+  const o={nome:CF.capName($('#f_nome').value),cognome:CF.capName($('#f_cognome').value),sesso:$('#f_sesso').value,nascita:$('#f_nascita').value},c=CF.byLabel($('#f_luogo').value),m=[];
+  if(!o.nome)m.push('nome');if(!o.cognome)m.push('cognome');if(!o.sesso)m.push('sesso');if(!o.nascita)m.push('data di nascita');if(!c)m.push('luogo di nascita (scelto dall’elenco)');
+  if(m.length)return note('Per calcolarlo mancano: '+m.join(', ')+'.','err');cf.value=CF.make(o,c.cod);note('Codice fiscale calcolato. Controllalo con il documento della persona.','ok')};
+ // comune di nascita: suggerimenti mentre si scrive
+ const lu=$('#f_luogo'),dl=$('#dl_luogo');lu.addEventListener('focus',()=>CF.load().catch(()=>{}));
+ lu.addEventListener('input',()=>CF.load().then(()=>{dl.innerHTML=CF.find(lu.value).map(c=>`<option value="${esc(CF.label(c))}">`).join('')}).catch(()=>{}));
+}
 async function accRe(id){const p=S._profili[id];if(!p)return;try{const r=await SBX.reinvia(p.email,p.ruolo,p.cliente_id);toast(r.inviata==='recupero'?'Email per reimpostare la password inviata':'Invito inviato di nuovo')}catch(e){toast(e.message)}}
 async function accRm(id){const p=S._profili[id];if(!p)return;if(!await ask(`Togliere l’accesso a ${p.nome||p.email}? Non potrà più entrare; potrai invitarlo di nuovo in futuro.`,'Togli accesso'))return;try{await SBX.rimuovi(id);toast('Accesso tolto')}catch(e){toast(e.message)}}
 
@@ -983,7 +1029,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
- else if(a==='int')showInt(id);else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')accForm(id,'cliente');else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
+ else if(a==='int')showInt(id);else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
  else if(a==='r-esito'){const r=R.righe[id];r.esito=r.esito===t.dataset.v?'':t.dataset.v;saveDraft();render()}
  else if(a==='r-all'){for(const k in R.righe)if(!R.righe[k].esito)R.righe[k].esito='conforme';saveDraft();render()}
  else if(a==='r-cancel'){if(!Object.values(R.righe).some(r=>r.esito)||await ask('Annullare il rapportino in corso? Gli esiti inseriti andranno persi.','Annulla rapportino')){R=null;clearDraft();location.hash='#'+(uff()?'cruscotto':'oggi')}}

@@ -11,7 +11,7 @@ window.mioProfilo = async function () {
   const { data: s } = await SB.auth.getSession();
   const u = s && s.session && s.session.user;
   if (!u) return null;
-  const { data: p } = await SB.from('profili').select('id,email,nome,ruolo,cliente_id').eq('id', u.id).maybeSingle();
+  const { data: p } = await SB.from('profili').select('*').eq('id', u.id).maybeSingle();
   return p || { id: u.id, email: u.email, ruolo: null };
 };
 window.paginaPer = p => p && (p.ruolo === 'admin' || p.ruolo === 'tecnico') ? '/gestionale.html' : p && p.ruolo === 'cliente' ? '/cliente.html' : '/';
