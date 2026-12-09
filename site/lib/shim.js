@@ -143,7 +143,7 @@
   // API usata dal gestionale per inviti, accessi e uscita
   async function funzione(body) {
     const { data: s } = await SB.auth.getSession();
-    const r = await fetch(SB_URL + '/functions/v1/invita', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s.session && s.session.access_token) }, body: JSON.stringify(body) });
+    const r = await fetch(SB_URL + '/functions/v1/invia', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s.session && s.session.access_token) }, body: JSON.stringify(body) });
     let j = {}; try { j = await r.json() } catch (_) {}
     if (!r.ok || j.error) throw new Error(j.error || 'Operazione non riuscita');
     ricarica('_profili'); ricarica('utenti');
