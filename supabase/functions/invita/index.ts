@@ -22,8 +22,10 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "metodo" }, 405);
   try {
-    let key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
-    if (!key) { try { key = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default ?? ""; } catch (_) { /* */ } }
+    // Chiave di servizio: prima le chiavi segrete nuove (sb_secret_...), poi quella vecchia (service_role)
+    let key = "";
+    try { const k = JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}"); key = k.default ?? Object.values(k)[0] ?? ""; } catch (_) { /* */ }
+    if (!key) key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
     const sb = createClient(Deno.env.get("SUPABASE_URL")!, key, { auth: { persistSession: false } });
     const sito = (Deno.env.get("SITO") || req.headers.get("origin") || "").replace(/\/$/, "");
 
@@ -32,7 +34,8 @@ Deno.serve(async (req) => {
     const { data: u } = await sb.auth.getUser(token);
     const caller = u?.user?.id;
     if (!caller) return json({ error: "Accesso scaduto, entra di nuovo" }, 401);
-    const { data: me } = await sb.from("profili").select("ruolo").eq("id", caller).maybeSingle();
+    const { data: me, error: eMe } = await sb.from("profili").select("ruolo").eq("id", caller).maybeSingle();
+    if (eMe) return json({ error: "Configurazione della funzione da completare (chiave di servizio): " + eMe.message }, 500);
     const staff = me?.ruolo === "admin" || me?.ruolo === "tecnico", admin = me?.ruolo === "admin";
     if (!staff) return json({ error: "Permesso negato" }, 403);
 
