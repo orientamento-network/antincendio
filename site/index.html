@@ -117,6 +117,7 @@ const traduci = e => {
   if (/should be different/i.test(t)) return 'La nuova password deve essere diversa da quella di prima.';
   if (/weak|at least/i.test(t)) return 'Password troppo debole: usa almeno 8 caratteri con lettere e numeri.';
   if (/fetch|network/i.test(t)) return 'Connessione assente: controlla internet e riprova.';
+  if (/session missing|session_not_found|JWT/i.test(t)) return 'Il link non è più valido. Usa “Password dimenticata?” con la tua email: ti arriverà un nuovo link per scegliere la password.';
   return 'Non è stato possibile completare l’operazione. ' + t;
 };
 async function vai() {

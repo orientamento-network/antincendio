@@ -20,6 +20,8 @@ window.paginaPer = p => p && (p.ruolo === 'admin' || p.ruolo === 'tecnico') ? '/
 (function () {
   const K = 'sa_ultimo', LIM = 8 * 3600e3;
   const tocca = () => { try { localStorage.setItem(K, String(Date.now())) } catch (_) {} };
-  try { const v = +localStorage.getItem(K); if (v && Date.now() - v > LIM) { SB.auth.signOut().catch(() => {}); } } catch (_) {}
+  // non scatta quando si arriva da un link email (invito o recupero password): la sessione nuova è appena nata
+  const daLink = /access_token|type=(invite|recovery|signup|magiclink)|imposta=1/.test(location.hash + location.search);
+  try { const v = +localStorage.getItem(K); if (!daLink && v && Date.now() - v > LIM) { SB.auth.signOut({ scope: 'local' }).catch(() => {}); } } catch (_) {}
   ['pointerdown', 'keydown'].forEach(e => addEventListener(e, tocca, { passive: true })); tocca();
 })();
