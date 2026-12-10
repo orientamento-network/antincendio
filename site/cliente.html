@@ -140,7 +140,7 @@ function vPresidi(){const all=attivi(),cats=CATORD.filter(k=>all.some(p=>DEF[p.t
  ${l.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Prossima scadenza</th><th>Stato</th></tr></thead><tbody>${l.map(p=>{const s=prossima(p),w=worst(p);return `<tr><td class="nw"><b>${esc(numLab(p))}</b></td><td>${esc(T[p.tipo]?.nome||p.tipo)}<small>${esc([presDescr(p),p.matricola&&'matr. '+p.matricola].filter(Boolean).join(' · '))}</small></td><td>${esc(p.ubic||'')}</td><td>${s?`<span class="nw" style="color:var(--${s.st==='ok'?'ink':s.st})">${esc(OPSH[s.k])} entro il ${it(s.due)}</span>`:'<span class="mut">—</span>'}</td><td>${chip(w)}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nessun presidio in questa vista.</p>'}</div>
  <p class="mut" style="font-size:14px">I presidi «fuori servizio» sono stati segnalati non conformi durante l’ultimo controllo: li sistemeremo o sostituiremo. Le scadenze seguono le norme UNI 9994-1 (estintori), UNI EN 671-3 (idranti e naspi) e UNI 11473 (porte).</p>`}
 function vInterventi(){
- return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Interventi</div><h1>Rapportini e registro</h1><p class="mut">Ogni intervento con il suo rapportino da scaricare.</p></div><span class="sp"></span><button class="b" data-a="reg">Scarica il registro dei controlli</button></div>
+ return `<div class="head"><div><div class="eyb2">${esc(D.cliente.nome||'')} <i></i> Interventi</div><h1>Rapportini e registro</h1><p class="mut">Ogni intervento con il suo rapportino da scaricare.${D.cliente.registro&&D.cliente.registro.agg?` Registro aggiornato il ${it(String(D.cliente.registro.agg).slice(0,10))}.`:''}</p></div><span class="sp"></span><button class="b" data-a="reg">Scarica il registro dei controlli</button></div>
  <div class="card">${D.interventi.length?`<table class="t stack"><thead><tr><th>Data</th><th>Tipo di intervento</th><th class="num">Presidi</th><th>Esito</th><th></th></tr></thead><tbody>${D.interventi.map(i=>`<tr><td class="nw">${it(i.data)}</td><td>${esc(i.tipo)}</td><td class="num">${(i.righe||[]).length}</td><td>${esiti(i)}</td><td class="nw"><button class="b3" data-a="rapp" data-id="${i.id}">Scarica rapportino</button></td></tr>`).join('')}</tbody></table>`:'<p class="empty">Ancora nessun intervento registrato.</p>'}</div>
  <p class="mut" style="font-size:14px">Ricorda di conservare il registro dei controlli antincendio e di tenerlo a disposizione degli organi di controllo (D.M. 1 settembre 2021).</p>`}
 const RQT=['Presidio usato o scarico','Presidio danneggiato o mancante','Porta o maniglione che non funziona','Idrante o naspo con problemi','Richiesta di sopralluogo o preventivo','Altro'];
@@ -160,6 +160,11 @@ function vRichieste(){const ps=attivi();
 
 /* ---------- documenti scaricabili ---------- */
 const docCss='body{font:12px/1.45 Arial,sans-serif;margin:24px;color:#111}h2{color:#c42424;font-size:20px;margin:0 0 4px}h3{font-size:15px;margin-top:22px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f1e4e6;font-size:11px}@media print{body{margin:0}}';
+// Registro ufficiale in PDF (aggiornato dopo ogni intervento); se non c'è ancora, la versione semplice
+async function scaricaRegistro(){const n=('Registro antincendio '+(D.cliente.nome||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
+ const{data,error}=await SB.storage.from('registri').download(ME.cliente_id+'/registro.pdf');
+ if(!error&&data){const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=n+'.pdf';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);return}
+ scarica(n+' '+it(today()).replace(/\//g,'-')+'.html',registro())}
 function scarica(nome,html){const b=new Blob([html],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome.replace(/[^\p{L}\p{N} ._-]/gu,'').trim();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 function registro(){const c=D.cliente,T=tipi(),ps=attivi(),ints=D.interventi.slice().reverse();
  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Registro antincendio</title><style>${docCss}</style></head><body><h2>Registro dei controlli e della manutenzione dei presidi antincendio</h2><p>D.Lgs. 81/2008 · D.M. 1 settembre 2021 · UNI 9994-1 · UNI EN 671-3 · UNI 11473</p>
@@ -207,7 +212,7 @@ document.addEventListener('pointerdown',e=>{const a=e.target.closest('#nav a');i
 document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(a==='esci')return esci();if(a==='acc-pw')return accPw();
  if(a==='go')location.hash='#'+id;else if(a==='cat'){fCat=id;render()}else if(a==='vai-st'){fSt=id;fCat='tutti';if(location.hash!=='#presidi')location.hash='#presidi';else render()}
- else if(a==='reg')scarica('Registro antincendio '+(D.cliente.nome||'')+' '+it(today()).replace(/\//g,'-')+'.html',registro());
+ else if(a==='reg')scaricaRegistro();
  else if(a==='rapp'){const i=D.interventi.find(x=>x.id===id);if(i)scarica('Rapportino '+it(i.data).replace(/\//g,'-')+'.html',rapportino(i))}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='fRq')return;e.preventDefault();const testo=$('#rqX').value.trim();if(testo.length<3)return toast('Scrivi una breve descrizione');
  const b=$('#rqB');b.disabled=true;b.textContent='Invio…';

@@ -330,7 +330,7 @@ function ask(msg,ok='Elimina'){return new Promise(res=>{$('#modal2').innerHTML=`
  const done=v=>{$('#modal2').innerHTML='';res(v)};$('#aN').onclick=()=>done(false);$('#aY').onclick=()=>done(true);$('#aY').focus()})}
 function fieldH(f,v){const id='f_'+f.k;v=v??'';let i;
  if(f.t==='select')i=`<select name="${f.k}" id="${id}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
- else if(f.t==='textarea')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||3}">${esc(v)}</textarea>`;
+ else if(f.t==='textarea')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||3}"${f.ph?` placeholder="${esc(f.ph)}"`:''}>${esc(v)}</textarea>`;
  else if(f.t==='checks'){const sel=new Set(Array.isArray(v)?v:String(v).split(',').filter(Boolean));
   return `<fieldset class="fl chk" id="${id}"><legend>${esc(f.l)}</legend>${f.hint?`<p class="hint">${esc(f.hint)}</p>`:''}${f.groups.map(([g,opts])=>`<div class="chg"><b>${esc(g)}</b>${opts.map(([a,b])=>`<label><input type="checkbox" name="${f.k}" value="${esc(a)}"${sel.has(a)?' checked':''}> ${esc(b)}</label>`).join('')}</div>`).join('')}</fieldset>`}
  else i=`<input name="${f.k}" id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.t==='number'?` min="0" step="${f.step||1}" inputmode="decimal"`:''}${f.list?` list="dl_${f.k}" autocomplete="off"`:''}>${f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
@@ -533,7 +533,7 @@ function showInt(id){const i=S.interventi[id];if(!i)return;const T=tipi();
  $('#iMail').onclick=()=>mailDlg(id);$('#iEd').onclick=()=>editRapp(id);if(dl)$('#iDl').onclick=()=>dlRapp(id);
  $('#iX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
  if(uff())$('#iImp').onclick=()=>form('Importo del rapportino',[{k:'importo',l:'Importo (€)',req:1}],{importo:String(i.importo||0).replace('.',',')},v=>{const n=pq(v.importo);if(isNaN(n))return toast('Importo non valido');return put('interventi',id,{...i,importo:n}).then(()=>toast('Importo aggiornato'))});
- if(uff())$('#iDel').onclick=async()=>{if(await ask('Eliminare il rapportino? Le date già aggiornate sui presidi restano invariate.')){close();del('interventi',id)}}}
+ if(uff())$('#iDel').onclick=async()=>{if(await ask('Eliminare il rapportino? Le date già aggiornate sui presidi restano invariate.')){close();const c=i.clienteId;await del('interventi',id);aggiornaRegistro(c,true)}}}
 
 function rappDoc(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{},T=tipi(),rr=i.righe||[];
  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rapportino ${esc(it(i.data))}</title><style>body{font:13px/1.45 Arial,sans-serif;margin:24px;color:#111}h2{color:#c8102e;margin:0 0 4px}table{width:100%;border-collapse:collapse;margin:10px 0}th,td{border:1px solid #bbb;padding:4px 6px;text-align:left;vertical-align:top}th{background:#f1e4e6;font-size:11px}.g{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin:12px 0}.g span{color:#666;font-size:11px;display:block}.f{display:flex;justify-content:space-between;margin-top:40px}</style></head><body>
@@ -586,7 +586,7 @@ async function salvaModifica(){const id=R.editId,old=S.interventi[id];if(!old){R
     if(r.esito==='sostituito'){await sostituisci(pid,r,data);continue}
     if(r.esito==='rimosso'){p.stato='dismesso';p.dismesso=data;p.note=((p.note?p.note+' · ':'')+'Rimosso il '+it(data));await put('presidi',pid,p);continue}}
    if(ch)await put('presidi',pid,p)}
-  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Modifiche salvate');location.hash='#interventi';setTimeout(()=>showInt(id),50)
+  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Modifiche salvate');aggiornaRegistro(doc.clienteId,true);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva modifiche'}}}
 function startRapp(cid,agId){if(R&&R.clienteId&&Object.values(R.righe).some(r=>r.esito)&&R.clienteId!==cid){toast('Hai un rapportino in corso: salvalo o annullalo prima.');location.hash='#rapportino';return}
  R={clienteId:cid||'',data:today(),tipo:TIPI_INT[0],righe:{},firm:'',note:'',agendaId:agId||'',tecnico:me.id};prefill();saveDraft();
@@ -648,7 +648,7 @@ async function salvaRapp(){if(R&&R.editId)return salvaModifica();const ent=Objec
    if(r.esito==='rimosso'){p.stato='dismesso';p.dismesso=data;p.note=((p.note?p.note+' · ':'')+'Rimosso il '+it(data));await put('presidi',pid,p);continue}
    await put('presidi',pid,p)}
   if(R.agendaId&&S.agenda[R.agendaId])await put('agenda',R.agendaId,{...S.agenda[R.agendaId],stato:'fatto',interventoId:id});
-  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato');location.hash='#interventi';setTimeout(()=>showInt(id),50)
+  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato');aggiornaRegistro(doc.clienteId,true);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva rapportino'}}}
 
 /* ---------- presidi ---------- */
@@ -701,18 +701,101 @@ function importForm(cid){form('Incolla presidi da Excel · '+cliN(cid),[{k:'txt'
   toast(n+' presidi importati')},{ok:'Importa',pre:`<p class="hint">Copia le righe dal foglio Excel e incollale qui, una per presidio, con le colonne in quest’ordine: <b>Tipo</b> · N. · Matricola · Descrizione · Ubicazione · Data fabbricazione · Ultimo controllo · Ultima revisione · Ultimo collaudo (o prova manichetta). Il tipo viene riconosciuto dalle parole: polvere, CO2, schiuma, UNI 45, UNI 70, naspo, porta, maniglione. Date come 15/03/2024, 03/2024 o 2024.</p>`})}
 
 /* ---------- registro ---------- */
-function regBody(cid){const c=S.clienti[cid],T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso'),ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
- return `<h2>Registro dei controlli e della manutenzione dei presidi antincendio</h2><p>D.Lgs. 81/2008 · D.M. 1 settembre 2021 · UNI 9994-1 · UNI EN 671-3 · UNI 11473</p>
- <table><tr><th>Attività</th><td>${esc(c.nome)}</td><th>P. IVA</th><td>${esc(c.piva||'')}</td></tr><tr><th>Indirizzo</th><td>${esc(c.indirizzo||'')}</td><th>Referente</th><td>${esc(c.referente||'')}</td></tr><tr><th>Aggiornato al</th><td colspan="3">${it(today())}</td></tr></table>
- <h3>Elenco dei presidi e scadenze</h3><table><tr><th>N.</th><th>Tipo</th><th>Descrizione</th><th>Matricola</th><th>Ubicazione</th><th>Fabbr.</th><th>Ult. controllo</th><th>Ult. revisione</th><th>Ult. collaudo / prova</th><th>Prossima scadenza</th><th>Stato</th></tr>
- ${ps.map(p=>{const s=scad(p).filter(x=>x.due).sort((a,b)=>a.due-b.due)[0];const w=worst(p);return `<tr><td>${esc(numLab(p))}</td><td>${esc(T[p.tipo]?.nome||p.tipo)}</td><td>${esc(presDescr(p))}</td><td>${esc(p.matricola||'')}</td><td>${esc(p.ubic||'')}</td><td>${it(p.fab)}</td><td>${it(p.ult?.ctrl)}</td><td>${it(p.ult?.rev)}</td><td>${it(p.ult?.coll||p.ult?.prova)}</td><td>${s?esc(OPSH[s.k])+' '+it(s.due):'—'}</td><td>${esc(ST[w])}</td></tr>`}).join('')}</table>
- <h3>Registrazione degli interventi</h3><table><tr><th>Data</th><th>Tipo di intervento</th><th>Presidi verificati</th><th>Esiti e anomalie</th><th>Tecnico</th><th>Firma per il cliente</th></tr>
- ${ints.map(i=>{const r=i.righe||[],an=r.filter(x=>x.esito!=='conforme'||x.note);return `<tr><td>${it(i.data)}</td><td>${esc(i.tipo)}</td><td>${r.length}</td><td>${an.length?an.map(x=>`${esc(numTxt(x))}: ${esc(x.esito)}${x.note?' – '+esc(x.note):''}${x.nuovaMatr?' (nuova matr. '+esc(x.nuovaMatr)+')':''}`).join('<br>'):'Tutti conformi'}${i.note?'<br>'+esc(i.note):''}</td><td>${esc(nm(i.tecnico))}</td><td>${esc(i.firm||'')}</td></tr>`}).join('')||'<tr><td colspan="6">Nessun intervento registrato.</td></tr>'}</table>`}
-function showReg(cid){$('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg wide" role="dialog" aria-modal="true"><div class="acts" style="margin:0"><h3 style="width:auto">Registro · ${esc(cliN(cid))}</h3><span class="sp"></span>${dl?'<button class="b" id="rgD">Scarica registro</button>':''}<button class="b2" id="rgX">Chiudi</button></div><div class="reg scroll" style="width:100%">${regBody(cid)}</div>${dl?'':'<p class="hint">Il download è disponibile nella versione pubblicata dell’app.</p>'}</div></div>`;
+// Registro ufficiale: il modello Word (archivio "registri/_modello/registro.docx") viene compilato qui
+// con i dati del cliente e i rapportini, convertito in PDF dalla funzione "registro" e archiviato in
+// registri/<cliente>/registro.pdf, dove lo scaricano ufficio, tecnici e cliente.
+const RG='registri',DITTA='Orientamento Group s.r.l.',DOCXT='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+const itx=s=>s?it(s):'';
+const righeTxt=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(y=>y.trim()));
+const regG=cid=>{const c=S.clienti[cid]||{};return {ragione:c.nome||'',up:c.indirizzo||'',piva:c.piva||'',tel:c.tel||'',email:c.email||'',...(c.registro||{})}};
+const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'};
+function regDati(cid,pagine){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
+ const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
+ const sl=[g.sl_via,g.sl_cap].filter(Boolean).join(', ');
+ const dl=g.dl||'',add=righeTxt(g.addetti).map(([nome,tel,qualifica,nomina,form])=>({nome:nome||'',tel:tel||'',qualifica:qualifica||'',data_nomina:nomina||'',data_formazione:form||''}));
+ // 5.3 interventi previsti: solo per i gruppi di presidi presenti
+ const GR={estintore:['Estintori portatili',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Revisione','Secondo UNI 9994-1',1],['Collaudo','Secondo UNI 9994-1',1]]],
+  idrante:['Idranti e naspi',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Manutenzione','Annuale',1],['Prova a pressione tubazioni','Quinquennale',1]]],
+  porta:['Porte tagliafuoco',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1]]],
+  maniglione:['Maniglioni antipanico',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1]]]};
+ const interventi=[];let n=0;for(const k of CATORD){if(!GR[k]||!ps.some(p=>DEF[p.tipo]?.cat===k))continue;n++;
+  GR[k][1].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':GR[k][0],intervento:int,periodicita:per,incaricato:est?DITTA:(dl||'Datore di lavoro'),tipo:est?'E':'I'}))}
+ const tec=[...new Set(ints.map(i=>nm(i.tecnico)).filter(x=>x&&x!=='Tecnico'&&x!=='—'))];
+ const controlli=ints.filter(i=>(i.righe||[]).length).map(i=>({data:it(i.data),righe:(i.righe||[]).slice().sort(numSort).map(r=>{const t=T[r.tipo]||{},cap=S.presidi[r.pid]?.car?.cap||'';
+  const fine=r.esito==='rimosso'||r.esito==='sostituito',due=!fine&&t.ctrl&&pd(i.data)?addM(pd(i.data),+t.ctrl,true):null;
+  return {n:numLab(r),dispositivo:(t.nome||r.tipo||'')+(cap?' '+cap:''),matricola:r.matricola||'---',ubicazione:r.ubic||'',
+   intervento:r.esito==='sostituito'?'Sostituzione':r.esito==='rimosso'?'Rimozione':((r.ops||[]).map(o=>OPSH[o]||o).join(', ')||i.tipo||''),
+   esito:ESL[r.esito]||r.esito||'',scadenza:due?it(due):'',firma:nm(i.tecnico)}})}));
+ const nc=[];ints.forEach(i=>(i.righe||[]).filter(r=>r.esito==='non conforme').forEach(r=>nc.push(`${it(i.data)} – ${numTxt(r)} ${T[r.tipo]?.nome||''}${r.ubic?' ('+r.ubic+')':''}: ${r.note||'non conforme'}`)));
+ const non_conformita=[...nc,...Array(Math.max(0,10-nc.length)).fill('')].map((testo,k)=>({n:k+1,testo}));
+ return {ragione_sociale:g.ragione,sede_legale:sl,unita_produttiva:g.up||sl,intest_indirizzo:g.sl_via||'',intest_cap_citta:g.sl_cap||'',
+  data_emissione:it(g.emissione||today()),revisione:g.revisione||'-',codice_ateco:g.ateco||'',cf_piva:g.piva||'',classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
+  unita_operativa:g.uo||g.ragione,attivita_uo:g.attivita||'',telefono:g.tel||'',email:g.email||'',
+  datore_lavoro:dl,datore_lavoro_tel:g.dl_tel||'',responsabile_registro:g.resp||dl,
+  rspp:g.rspp||'',rspp_tel:g.rspp_tel||'',rspp_indirizzo:g.rspp_via||'',rspp_cap:g.rspp_cap||'',rspp_citta:g.rspp_citta||'',
+  medico:g.medico||'',medico_tel:g.medico_tel||'',rls:g.rls||'',rls_tel:g.rls_tel||'',
+  addetti_antincendio:add,addetti_ps:righeTxt(g.addetti_ps).map(([nome,tel])=>({nome:nome||'',tel:tel||''})),
+  interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
+  formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.data_form?it(g.data_form):'',
+  controlli,non_conformita,pagine:pagine||''}}
+const caricaJs=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('libreria non caricata'));document.head.appendChild(s)});
+let regLib=null;const regLibs=()=>regLib||(regLib=Promise.all([caricaJs('/lib/pizzip.min.js?v=1'),caricaJs('/lib/docxtemplater.min.js?v=1')]).catch(e=>{regLib=null;throw e}));
+async function regModello(){const{data,error}=await SB.storage.from(RG).download('_modello/registro.docx');if(error||!data)throw new Error('carica prima il modello del registro in Impostazioni');return await data.arrayBuffer()}
+function regCompila(buf,dati){const d=new window.docxtemplater(new PizZip(buf),{paragraphLoop:true,linebreaks:true,delimiters:{start:'{{',end:'}}'},nullGetter:()=>''});d.render(dati);return d.getZip().generate({type:'uint8array',compression:'DEFLATE'})}
+const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
+async function regConverti(u8){const{data:s}=await SB.auth.getSession();
+ const r=await fetch(SB_URL+'/functions/v1/registro',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(s.session&&s.session.access_token)},body:JSON.stringify({docx:u8b64(u8),nome:'registro'})});
+ let j={};try{j=await r.json()}catch(_){}if(!r.ok||j.error)throw new Error(j.error||(r.status===404?'la funzione “registro” non è installata in Supabase':'conversione non riuscita'));return j}
+const regBusy={},regAgain={};
+async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db'){if(!quiet)toast('Disponibile nella versione online');return}
+ if(regBusy[cid]){regAgain[cid]=true;return regBusy[cid]}
+ regBusy[cid]=(async()=>{try{if(!quiet)toast('Aggiornamento del registro in corso…');regStato(cid,'Aggiornamento in corso…');
+  await regLibs();const buf=await regModello();let pag=(S.clienti[cid]?.registro||{}).pagine||0;
+  let docx=regCompila(buf,regDati(cid,pag||'')),r=await regConverti(docx);
+  if(r.pagine&&r.pagine!==pag){pag=r.pagine;docx=regCompila(buf,regDati(cid,pag));r=await regConverti(docx)}
+  const up=async(n,b,t)=>{const{error}=await SB.storage.from(RG).upload(cid+'/'+n,b,{upsert:true,contentType:t});if(error)throw new Error('archiviazione non riuscita ('+error.message+')')};
+  await up('registro.pdf',new Blob([b64u8(r.pdf)],{type:'application/pdf'}),'application/pdf');await up('registro.docx',new Blob([docx],{type:DOCXT}),DOCXT);
+  const c=S.clienti[cid];if(c){const g=c.registro||{};await put('clienti',cid,{...c,registro:{...g,emissione:g.emissione||today(),pagine:pag||g.pagine||'',agg:new Date().toISOString()}})}
+  toast('Registro antincendio aggiornato');if($('#rgSt'))showReg(cid)}
+ catch(e){toast('Registro non aggiornato: '+(e.message||e));regStato(cid,'Ultimo aggiornamento non riuscito: '+(e.message||e))}
+ finally{delete regBusy[cid];if(regAgain[cid]){delete regAgain[cid];aggiornaRegistro(cid,true)}}})();
+ return regBusy[cid]}
+function regStato(cid,t){const e=$('#rgSt');if(e&&e.dataset.c===cid)e.textContent=t}
+const regNome=(cid,ext)=>('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.'+ext;
+async function regScarica(cid,ext){if(!window.SB)return toast('Disponibile nella versione online');const{data,error}=await SB.storage.from(RG).download(cid+'/registro.'+ext);
+ if(error||!data)return toast('Registro non ancora disponibile: premi «Aggiorna ora»');try{await dl.save({filename:regNome(cid,ext),data,mimeType:data.type})}catch(_){toast('Download non completato')}}
+function regMancano(g){return [['dl','datore di lavoro'],['sl_via','sede legale'],['rspp','RSPP'],['addetti','addetti antincendio']].filter(([k])=>!g[k]).map(x=>x[1])}
+function showReg(cid){const g=regG(cid),mm=regMancano(g),busy=!!regBusy[cid];
+ $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Registro antincendio · ${esc(cliN(cid))}</h3>
+ <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${busy?'Aggiornamento in corso…':g.agg?`Aggiornato il ${esc(quando(g.agg))}${g.pagine?` · ${esc(g.pagine)} pagine (allegati esclusi)`:''}`:'Non ancora generato.'}</p>
+ <p class="hint">Il registro si aggiorna da solo dopo ogni rapportino salvato o modificato. Il cliente lo scarica in PDF dalla sua area.</p>
+ ${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati del registro: ${esc(mm.join(', '))}.</p>`:''}
+ <div class="acts"><button type="button" class="b2" id="rgDati">Dati del registro</button><span class="sp"></span><button type="button" class="b3" id="rgW">Word</button><button type="button" class="b2" id="rgP"${g.agg?'':' disabled'}>Scarica PDF</button><button type="button" class="b" id="rgA"${busy?' disabled':''}>Aggiorna ora</button></div>
+ <div class="acts" style="margin-top:4px"><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button></div></div></div>`;
  $('#rgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
- if(dl)$('#rgD').onclick=async()=>{const name=('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.html';
-  const html=`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>${esc(name)}</title><style>body{font:12px/1.4 Arial,sans-serif;margin:24px;color:#111}h2{color:#c8102e;font-size:20px}h3{font-size:15px;margin-top:22px}table{width:100%;border-collapse:collapse;margin:8px 0}th,td{border:1px solid #999;padding:4px 5px;text-align:left;vertical-align:top}th{background:#f1e4e6;font-size:11px}@media print{body{margin:0}}</style></head><body>${regBody(cid)}<p style="margin-top:40px">Firma del responsabile dell'attività ______________________________</p><p style="margin-top:28px;padding-top:6px;border-top:1px solid #ccc;font-size:10px;color:#777">Sicurtech è un marchio di Orientamento Group s.r.l.</p></body></html>`;
-  try{await dl.save({filename:name,data:html,mimeType:'text/html'});toast('Registro scaricato')}catch(e){toast('Download non completato')}}}
+ $('#rgDati').onclick=()=>regForm(cid);$('#rgP').onclick=()=>regScarica(cid,'pdf');$('#rgW').onclick=()=>regScarica(cid,'docx');
+ $('#rgA').onclick=()=>{$('#rgA').disabled=true;aggiornaRegistro(cid)}}
+function regForm(cid){const g=regG(cid);
+ const F=[{k:'ragione',l:'Ragione sociale',req:1},{k:'sl_via',l:'Sede legale – via e civico',half:1,ph:'Via Piave, 5'},{k:'sl_cap',l:'Sede legale – CAP e città',half:1,ph:'20003 Casorezzo (MI)'},
+  {k:'up',l:'Unità produttiva – indirizzo completo'},{k:'uo',l:'Unità operativa',half:1,ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta nell’unità operativa',half:1},
+  {k:'ateco',l:'Codice ATECO e descrizione',half:1},{k:'piva',l:'Codice fiscale / Partita IVA',half:1},{k:'cps',l:'Classe primo soccorso',half:1,list:['A','B','C','B-C']},{k:'cai',l:'Classe antincendio',half:1,list:['Livello 1','Livello 2','Livello 3']},
+  {k:'tel',l:'Telefono azienda',half:1},{k:'email',l:'Email azienda',half:1},
+  {k:'dl',l:'Datore di lavoro',half:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro'},
+  {k:'rspp',l:'RSPP',half:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP',half:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1},
+  {k:'medico',l:'Medico competente',half:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1},{k:'rls_tel',l:'Telefono RLS',half:1},
+  {k:'addetti',l:'Addetti antincendio – uno per riga: Cognome Nome; telefono; qualifica; data nomina; formazione',t:'textarea',rows:3,ph:'Rossi Mario; 333 1234567; Operaio; 10/01/2026; 15/01/2026'},
+  {k:'addetti_ps',l:'Addetti primo soccorso – uno per riga: Cognome Nome; telefono',t:'textarea',rows:2,ph:'Bianchi Anna; 333 7654321'},
+  {k:'formazione',l:'Formazione ed esercitazioni – una per riga: Partecipante; livello; esito',t:'textarea',rows:2,ph:'Rossi Mario; Addetto antincendio livello 2; Formato'},
+  {k:'data_form',l:'Data della scheda formazione',t:'date',half:1},{k:'emissione',l:'Data di prima emissione',t:'date',half:1},{k:'revisione',l:'Revisione',half:1,ph:'-'}];
+ form('Dati del registro · '+cliN(cid),F,g,async v=>{const c=S.clienti[cid];if(!c)return;await put('clienti',cid,{...c,registro:{...(c.registro||{}),...v}});toast('Dati del registro salvati');aggiornaRegistro(cid,true);showReg(cid)},{wide:true,ok:'Salva e aggiorna'})}
+// Modello Word del registro (Impostazioni)
+function regModCard(){return window.SB?`<div class="card"><h3>Modello del registro antincendio</h3><p class="mut" style="font-size:14px;margin-top:0">Il documento Word da cui nasce il registro di ogni cliente: grafica e testi restano quelli del modello, i segnaposto {{…}} si riempiono con i dati del cliente e dei rapportini.</p><p id="rgMod" style="margin:0 0 12px">Verifica in corso…</p><div class="btns"><button class="b" data-a="rgm-up">Carica modello (.docx)</button><button class="b2" data-a="rgm-dl">Scarica modello attuale</button></div><input type="file" id="rgFile" accept=".docx" hidden></div>`:''}
+async function regModInfo(){const e=$('#rgMod');if(!e||!window.SB)return;const{data,error}=await SB.storage.from(RG).list('_modello');const f=(data||[]).find(x=>x.name==='registro.docx');
+ e.textContent=error?'Archivio “registri” non trovato: esegui lo script 04_registro.sql in Supabase.':f?'Modello caricato il '+quando(f.updated_at||f.created_at):'Nessun modello caricato.'}
+function regModUp(){const i=$('#rgFile');if(!i)return;i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(!/\.docx$/i.test(f.name))return toast('Serve un file Word .docx');
+ const{error}=await SB.storage.from(RG).upload('_modello/registro.docx',f,{upsert:true,contentType:DOCXT});toast(error?'Modello non caricato: '+error.message:'Modello del registro caricato');regModInfo()};i.click()}
+async function regModDl(){const{data,error}=await SB.storage.from(RG).download('_modello/registro.docx');if(error||!data)return toast('Nessun modello caricato');try{await dl.save({filename:'Modello registro antincendio.docx',data,mimeType:DOCXT})}catch(_){toast('Download non completato')}}
 
 /* ---------- impostazioni ---------- */
 function vImpostazioni(){const T=tipi(),us=[...new Set([...Object.keys(S.utenti),me.id].filter(Boolean))];
@@ -720,6 +803,7 @@ function vImpostazioni(){const T=tipi(),us=[...new Set([...Object.keys(S.utenti)
  <div class="card"><h3>Periodicità (mesi)</h3><div class="scroll"><table class="t"><thead><tr><th>Presidio</th>${Object.keys(OPS).map(k=>`<th class="num">${OPSH[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([k,t])=>`<tr><td>${esc(t.nome)}</td>${Object.keys(OPS).map(o=>`<td class="num">${DEF[k][o]?`<input class="in per" style="width:80px;text-align:right" type="number" min="1" step="1" inputmode="numeric" data-k="${k}" data-o="${o}" value="${esc(t[o])}" aria-label="${esc(t.nome+' '+OPSH[o])}">`:'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}<tr><td>Estintore a polvere <b>immesso sul mercato prima del 25/07/2024</b><small class="mut" style="display:block">Vale anche quando la data di fabbricazione non è inserita</small></td>${Object.keys(OPS).map(o=>`<td class="num">${o==='rev'?`<input class="in per" style="width:80px;text-align:right" type="number" min="1" step="1" inputmode="numeric" data-k="est_polvere" data-o="revPre" value="${esc(T.est_polvere.revPre)}" aria-label="Revisione estintori a polvere prima del 25/07/2024">`:'<span class="mut">come sopra</span>'}</td>`).join('')}</tr></tbody></table></div>
  <p class="mut" style="font-size:14px">Valori iniziali: estintori secondo il prospetto 2 della UNI 9994-1:2024 (in vigore dal 25 luglio 2024). Revisione a polvere: 60 mesi per gli estintori immessi sul mercato dopo il 25/07/2024, 36 mesi per quelli già sul mercato a quella data (prudenza indicata da costruttori e manutentori, in linea con il libretto d’origine); l’app usa la data di fabbricazione del presidio. Idranti e naspi: controllo semestrale (UNI 10779), controllo e manutenzione annuale e prova a pressione delle tubazioni ogni 5 anni (UNI EN 671-3); porte e maniglioni UNI 11473. Il controllo periodico scade a fine mese. Verifica sempre i valori sul testo della norma e sulle istruzioni del fabbricante.</p>
  <div class="btns"><button class="b" data-a="per-save">Salva periodicità</button><button class="b2" data-a="per-reset">Ripristina valori iniziali</button></div></div>
+ ${regModCard()}${window.SB?(setTimeout(regModInfo,0),''):''}
  <div class="card"><h3>Listino prezzi (€)</h3><p class="mut" style="font-size:14px;margin:-6px 0 10px">Prezzo per singola operazione su ogni presidio. Il rapportino somma le operazioni fatte e il diritto di uscita, e propone l’importo; l’ufficio può sempre correggerlo.</p>
  <label class="fl" style="max-width:280px;margin-bottom:10px" for="lU"><span>Diritto di uscita per intervento</span><input id="lU" class="lst" data-k="_u" inputmode="decimal" value="${esc(S.listino?.uscita?String(S.listino.uscita).replace('.',','):'')}"></label>
  <div class="scroll"><table class="t"><thead><tr><th>Presidio</th>${LOPS.map(([,l])=>`<th class="num">${l}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([k,t])=>`<tr><td>${esc(t.nome)}</td>${LOPS.map(([o,l])=>`<td class="num">${o==='sost'||DEF[k][o]?`<input class="in lst" style="width:90px;text-align:right" inputmode="decimal" data-k="${k}" data-o="${o}" value="${esc(S.listino?.t?.[k]?.[o]!=null&&S.listino.t[k][o]!==''?String(S.listino.t[k][o]).replace('.',','):'')}" aria-label="${esc(t.nome+' '+l)}">`:'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1070,7 +1154,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='cl-new'||a==='cl-edit'){const c=id?S.clienti[id]:{};form(id?'Modifica cliente':'Nuovo cliente',[{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente',half:1},{k:'indirizzo',l:'Indirizzo',ph:'Via X, N - CAP Città (PR)'},{k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'note',l:'Note',t:'textarea',rows:2}],c,
   async v=>{const nid=id||uid();await put('clienti',nid,{...(id?{}:{creato:today()}),...c,...v});toast('Cliente salvato');if(!id)location.hash='#cliente-'+nid},
   id?{del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{})}
- else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
+ else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);else if(a==='rgm-up')regModUp();else if(a==='rgm-dl')regModDl();
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
  else if(a==='int')showInt(id);else if(a==='r-edit')editRapp(id);else if(a==='r-altro'){R.altro=true;saveDraft();render()}else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
