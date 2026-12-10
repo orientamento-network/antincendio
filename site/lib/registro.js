@@ -1,0 +1,194 @@
+/* Sicurtech · Registro antincendio
+   Ricostruisce il registro dal modello /registro/modello.html (generato dal Word dello studio, stessa grafica)
+   e lo impagina in fogli A4 con sfondo, intestazioni, piè di pagina e indice.
+   Uso: const w = REGISTRO.finestra();  ...  await REGISTRO.apri(w, dati)
+   La finestra va aperta subito al clic (altrimenti il browser la blocca), poi si riempie. */
+(function () {
+  const MM = 'mm';
+  // margini del Word (twip → mm): dispari = banda a destra, pari = banda a sinistra (margini speculari)
+  const G = { int: 15.01, est: 33.0, top1: 20.0, top2: 15.01, bottom: 30.0, header: 4.0, footer: 25.0 };
+  const CSS = `
+@page{size:A4;margin:0}
+html,body{margin:0;padding:0}
+body{background:#e9ecef;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Verdana,'DejaVu Sans',sans-serif}
+.bar{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px;background:#1f2a44;color:#fff;font:14px system-ui,sans-serif}
+.bar button{font:600 14px system-ui,sans-serif;padding:9px 16px;border-radius:8px;border:0;background:#c42424;color:#fff;cursor:pointer}
+.bar button.s{background:#fff;color:#1f2a44}
+.page{width:210mm;height:297mm;position:relative;overflow:hidden;background:#fff;margin:12px auto;box-shadow:0 2px 10px rgba(0,0,0,.15);break-after:page;page-break-after:always}
+.page:last-child{break-after:auto;page-break-after:auto}
+.bg{position:absolute;left:0;top:0;width:210mm;height:297mm;z-index:0}
+.bd,.hd,.ft{position:absolute;z-index:1}
+.bd{overflow:visible}
+.hd p,.ft p,.bd p{orphans:1;widows:1}
+p{margin:0}
+table.wt{border-collapse:collapse;table-layout:fixed}
+table.wt td{word-wrap:break-word;overflow-wrap:anywhere}
+.tab{display:inline-block;width:1.2em}
+p.toc{display:flex;align-items:baseline}
+p.toc .tt{flex:0 1 auto}
+p.toc .dd{flex:1 1 auto;border-bottom:1.2px dotted currentColor;margin:0 3px;transform:translateY(-3px);min-width:10px}
+p.toc .nn{display:inline-block}
+#wait{font:15px system-ui,sans-serif;text-align:center;padding:60px;color:#444}
+@media print{body{background:none}.bar{display:none}.page{margin:0;box-shadow:none}}
+`;
+  let cache = null;
+  async function modello() {
+    if (!cache) cache = fetch('/registro/modello.html?v=1').then(r => { if (!r.ok) throw new Error('modello del registro non trovato'); return r.text() }).catch(e => { cache = null; throw e });
+    return cache;
+  }
+  function finestra() {
+    const w = window.open('', '_blank');
+    if (!w) return null;
+    w.document.write('<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Registro antincendio</title></head><body><div id="wait" style="font:15px system-ui,sans-serif;text-align:center;padding:60px;color:#444">Preparazione del registro…</div></body></html>');
+    w.document.close();
+    return w;
+  }
+  // ---- compilazione del modello: cicli data-loop e segnaposto {{campo}} ----
+  function compila(root, dati) {
+    const loops = [...root.querySelectorAll('[data-loop]')].filter(el => !(el.parentElement && el.parentElement.closest('[data-loop]')));
+    for (const el of loops) {
+      const lista = Array.isArray(dati[el.dataset.loop]) ? dati[el.dataset.loop] : [];
+      for (const item of lista) {
+        const c = el.cloneNode(true); c.removeAttribute('data-loop');
+        compila(c, Object.assign({}, dati, item));
+        if (el.tagName === 'DIV') { while (c.firstChild) el.parentNode.insertBefore(c.firstChild, el) }
+        else el.parentNode.insertBefore(c, el);
+      }
+      el.remove();
+    }
+    const tw = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodi = []; while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('{{')) nodi.push(tw.currentNode);
+    for (const n of nodi) n.nodeValue = n.nodeValue.replace(/\{\{(\w+)\}\}/g, (_, k) => dati[k] == null ? '' : String(dati[k]));
+  }
+  // attende il caricamento delle immagini (al massimo 8 secondi)
+  const immagini = el => Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r) }))), new Promise(r => setTimeout(r, 8000))]);
+  async function apri(w, dati, opz = {}) {
+    if (!w || w.closed) throw new Error('finestra chiusa');
+    const html = await modello();
+    const d = w.document;
+    d.open();
+    d.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><base href="${location.origin}/registro/"><title>${(opz.titolo || 'Registro antincendio').replace(/[<&]/g, '')}</title><style>${CSS}</style></head><body><div class="bar"><span>${opz.nota || ''}</span><button id="stampa">Scarica PDF / Stampa</button><button class="s" id="chiudi">Chiudi</button></div><div id="wait">Impaginazione…</div><div id="fogli"></div><div id="src" style="position:absolute;left:-9999px;top:0;width:200mm"></div>${html}</body></html>`);
+    d.close();
+    for (let i = 0; i < 60 && d.readyState === 'loading'; i++) await new Promise(r => setTimeout(r, 50));
+    if (d.fonts && d.fonts.ready) await d.fonts.ready;
+    const T = id => d.importNode(d.getElementById('m-' + id).content, true);
+    const src = d.getElementById('src');
+    src.appendChild(T('doc'));
+    compila(src, dati);
+    // immagini caricate prima di misurare
+    await immagini(src);
+    const fogli = d.getElementById('fogli');
+    const pagine = [];
+    let cur = null, sect = 1;
+    function nuova() {
+      const n = pagine.length + 1, dispari = n % 2 === 1;
+      const left = dispari ? G.int : G.est, right = dispari ? G.est : G.int, top = sect === 1 ? G.top1 : G.top2;
+      const pg = d.createElement('div'); pg.className = 'page';
+      pg.innerHTML = `<img class="bg" src="img/${dispari ? 'pag-dispari' : 'pag-pari'}.jpg" alt="">
+        <div class="hd" style="left:${left}${MM};right:${right}${MM};top:${G.header}${MM}"></div>
+        <div class="bd" style="left:${left}${MM};right:${right}${MM};top:${top}${MM};bottom:${G.bottom}${MM}"></div>
+        <div class="ft" style="left:${left}${MM};right:${right}${MM};bottom:${G.footer}${MM}"></div>`;
+      fogli.appendChild(pg);
+      cur = { pg, bd: pg.querySelector('.bd'), n, sect, dispari };
+      pagine.push(cur);
+      return cur;
+    }
+    const sta = () => cur.bd.scrollHeight <= cur.bd.clientHeight + 1;
+    const vuota = () => !cur.bd.firstChild;
+    function sposta(node) {
+      // porta il blocco sulla pagina successiva insieme ai titoli "tieni con il successivo" che lo precedono
+      const carry = [];
+      while (cur.bd.lastElementChild && cur.bd.lastElementChild.dataset && cur.bd.lastElementChild.dataset.kn && cur.bd.children.length > carry.length + 1) {
+        const x = cur.bd.lastElementChild; carry.unshift(x); x.remove();
+      }
+      nuova(); carry.forEach(c => cur.bd.appendChild(c)); cur.bd.appendChild(node);
+    }
+    function tabella(t) {
+      const righe = [...t.rows], testa = [];
+      for (const r of righe) { if (r.dataset.h) testa.push(r); else break }
+      const corpo = righe.slice(testa.length);
+      let tb = t.tBodies[0] || t; const inizio = t;
+      corpo.forEach(r => r.remove());
+      if (!sta()) { t.remove(); sposta(t) }
+      let messe = 0;
+      for (const r of corpo) {
+        tb.appendChild(r);
+        if (sta()) { messe++; continue }
+        r.remove();
+        // non lasciare in fondo alla pagina solo la prima riga della tabella: si sposta tutta
+        if (t === inizio && messe <= 1 && cur.bd.firstElementChild !== t) {
+          const giaMesse = [...tb.rows].slice(testa.length); giaMesse.forEach(x => x.remove());
+          t.remove(); sposta(t); giaMesse.forEach(x => tb.appendChild(x)); tb.appendChild(r); messe = giaMesse.length + 1; if (sta()) continue;
+          r.remove(); messe--;
+        }
+        // nuova pagina con la stessa tabella e l'eventuale riga d'intestazione ripetuta
+        const t2 = t.cloneNode(false); const cg = t.querySelector('colgroup'); if (cg) t2.appendChild(cg.cloneNode(true));
+        const tb2 = d.createElement('tbody'); t2.appendChild(tb2);
+        testa.forEach(h => tb2.appendChild(h.cloneNode(true)));
+        nuova(); cur.bd.appendChild(t2);
+        tb2.appendChild(r); t = t2; tb = tb2; messe = 1;
+      }
+    }
+    function indice(box) {
+      const st = JSON.parse(d.getElementById('m-toc').textContent || '{}');
+      const voci = [];
+      for (const p of pagine) for (const h of p.bd.querySelectorAll('[data-toc]')) {
+        const tutto = h.textContent.replace(/\u200b/g, '').replace(/\s+/g, ' ').trim();
+        const m = /^(\d+(?:\.\d+)*\.?)\s*(.*)$/.exec(tutto);
+        const num = m ? m[1] : '', txt = m ? m[2] : tutto;
+        if (txt) voci.push({ l: h.dataset.toc, num, txt, pag: p.n });
+      }
+      box.innerHTML = voci.map(v => {
+        const s = st['Sommario' + v.l] || ['', ''];
+        return `<p class="toc ${s[0]}"><span class="tt ${s[1]}"><span class="nn" style="min-width:${v.l === '1' ? 28.35 : 33}pt">${v.num}</span>${v.txt.replace(/[<&]/g, c => c === '<' ? '&lt;' : '&amp;')}</span><span class="dd ${s[1]}"></span><span class="${s[1]}">${v.pag}</span></p>`;
+      }).join('');
+      return box;
+    }
+    nuova();
+    for (const node of [...src.childNodes]) {
+      if (node.nodeType !== 1) continue;
+      if (node.classList.contains('pb')) { if (!vuota()) nuova(); continue }
+      if (node.classList.contains('sect')) { sect = 2; nuova(); continue }
+      if (node.id === 'toc') {
+        const voci = indice(node).children;
+        for (const v of [...voci]) { v.remove(); const p = v; cur.bd.appendChild(p); if (!sta()) { p.remove(); nuova(); cur.bd.appendChild(p) } }
+        continue;
+      }
+      cur.bd.appendChild(node);
+      if (sta()) continue;
+      if (node.tagName === 'TABLE') { tabella(node); continue }
+      node.remove();
+      if (vuota()) { cur.bd.appendChild(node); continue }
+      sposta(node);
+    }
+    // pagine vuote in coda (es. interruzione finale)
+    while (pagine.length > 1 && !pagine[pagine.length - 1].bd.textContent.trim() && !pagine[pagine.length - 1].bd.querySelector('img')) { pagine.pop().pg.remove() }
+    const tot = pagine.length;
+    // pagine del registro esclusi gli allegati (per il verbale)
+    let pa = 0, pv = 0;
+    for (const p of pagine) for (const h of p.bd.querySelectorAll('[data-toc="1"]')) {
+      if (!pa && /allegati/i.test(h.textContent)) pa = p.n;
+      if (!pv && /verbale/i.test(h.textContent)) pv = p.n;
+    }
+    const senzaAll = pa && pv > pa ? tot - (pv - pa) : tot;
+    for (const p of pagine) {
+      const hk = (p.sect === 1 ? 'h_' : 'h2_') + (p.dispari ? 'odd' : 'even'), fk = (p.sect === 1 ? 'f_' : 'f2_') + (p.dispari ? 'odd' : 'even');
+      const hd = p.pg.querySelector('.hd'), ft = p.pg.querySelector('.ft');
+      hd.appendChild(T(hk)); ft.appendChild(T(fk));
+      compila(hd, dati); compila(ft, dati);
+      ft.querySelectorAll('.f-page').forEach(e => e.textContent = p.n);
+      ft.querySelectorAll('.f-numpages').forEach(e => e.textContent = tot);
+    }
+    fogli.querySelectorAll('.f-pagine').forEach(e => e.textContent = senzaAll);
+    // il numero di pagine del verbale: segnaposto speciale
+    const tw = d.createTreeWalker(fogli, NodeFilter.SHOW_TEXT);
+    while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('§PAGINE§')) tw.currentNode.nodeValue = tw.currentNode.nodeValue.replace('§PAGINE§', senzaAll);
+    src.remove(); d.getElementById('wait').remove();
+    d.getElementById('stampa').onclick = () => w.print();
+    d.getElementById('chiudi').onclick = () => w.close();
+    await immagini(fogli);
+    if (opz.stampa !== false) setTimeout(() => w.print(), 300);
+    return { pagine: tot, senzaAllegati: senzaAll };
+  }
+  window.REGISTRO = { finestra, apri };
+})();

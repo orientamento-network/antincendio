@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=1"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -701,15 +701,14 @@ function importForm(cid){form('Incolla presidi da Excel · '+cliN(cid),[{k:'txt'
   toast(n+' presidi importati')},{ok:'Importa',pre:`<p class="hint">Copia le righe dal foglio Excel e incollale qui, una per presidio, con le colonne in quest’ordine: <b>Tipo</b> · N. · Matricola · Descrizione · Ubicazione · Data fabbricazione · Ultimo controllo · Ultima revisione · Ultimo collaudo (o prova manichetta). Il tipo viene riconosciuto dalle parole: polvere, CO2, schiuma, UNI 45, UNI 70, naspo, porta, maniglione. Date come 15/03/2024, 03/2024 o 2024.</p>`})}
 
 /* ---------- registro ---------- */
-// Registro ufficiale: il modello Word (archivio "registri/_modello/registro.docx") viene compilato qui
-// con i dati del cliente e i rapportini, convertito in PDF dalla funzione "registro" e archiviato in
-// registri/<cliente>/registro.pdf, dove lo scaricano ufficio, tecnici e cliente.
-const RG='registri',DITTA='Orientamento Group s.r.l.',DOCXT='application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+// Registro ufficiale: /lib/registro.js lo ricompone dal modello /registro/modello.html (stessa grafica del Word)
+// con i dati del cliente e dei rapportini, già impaginato in A4, da salvare in PDF dal browser.
+const RG='registri',DITTA='Orientamento Group s.r.l.';
 const itx=s=>s?it(s):'';
 const righeTxt=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(y=>y.trim()));
 const regG=cid=>{const c=S.clienti[cid]||{};return {ragione:c.nome||'',up:c.indirizzo||'',piva:c.piva||'',tel:c.tel||'',email:c.email||'',...(c.registro||{})}};
 const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'};
-function regDati(cid,pagine){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
+function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
  const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
  const sl=[g.sl_via,g.sl_cap].filter(Boolean).join(', ');
  const dl=g.dl||'',add=righeTxt(g.addetti).map(([nome,tel,qualifica,nomina,form])=>({nome:nome||'',tel:tel||'',qualifica:qualifica||'',data_nomina:nomina||'',data_formazione:form||''}));
@@ -737,45 +736,31 @@ function regDati(cid,pagine){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.
   addetti_antincendio:add,addetti_ps:righeTxt(g.addetti_ps).map(([nome,tel])=>({nome:nome||'',tel:tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
   formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.data_form?it(g.data_form):'',
-  controlli,non_conformita,pagine:pagine||''}}
-const caricaJs=src=>new Promise((ok,ko)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>ko(new Error('libreria non caricata'));document.head.appendChild(s)});
-let regLib=null;const regLibs=()=>regLib||(regLib=Promise.all([caricaJs('/lib/pizzip.min.js?v=1'),caricaJs('/lib/docxtemplater.min.js?v=1')]).catch(e=>{regLib=null;throw e}));
-async function regModello(){const{data,error}=await SB.storage.from(RG).download('_modello/registro.docx');if(error||!data)throw new Error('carica prima il modello del registro in Impostazioni');return await data.arrayBuffer()}
-function regCompila(buf,dati){const d=new window.docxtemplater(new PizZip(buf),{paragraphLoop:true,linebreaks:true,delimiters:{start:'{{',end:'}}'},nullGetter:()=>''});d.render(dati);return d.getZip().generate({type:'uint8array',compression:'DEFLATE'})}
-const u8b64=u=>{let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
-const b64u8=b=>Uint8Array.from(atob(b),c=>c.charCodeAt(0));
-async function regConverti(u8){const{data:s}=await SB.auth.getSession();
- const r=await fetch(SB_URL+'/functions/v1/registro',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+(s.session&&s.session.access_token)},body:JSON.stringify({docx:u8b64(u8),nome:'registro'})});
- let j={};try{j=await r.json()}catch(_){}if(!r.ok||j.error)throw new Error(j.error||(r.status===404?'la funzione “registro” non è installata in Supabase':'conversione non riuscita'));return j}
+  controlli,non_conformita,pagine:'§PAGINE§'}}
+// Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
-async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db'){if(!quiet)toast('Disponibile nella versione online');return}
+async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db')return;
  if(regBusy[cid]){regAgain[cid]=true;return regBusy[cid]}
- regBusy[cid]=(async()=>{try{if(!quiet)toast('Aggiornamento del registro in corso…');regStato(cid,'Aggiornamento in corso…');
-  await regLibs();const buf=await regModello();let pag=(S.clienti[cid]?.registro||{}).pagine||0;
-  let docx=regCompila(buf,regDati(cid,pag||'')),r=await regConverti(docx);
-  if(r.pagine&&r.pagine!==pag){pag=r.pagine;docx=regCompila(buf,regDati(cid,pag));r=await regConverti(docx)}
-  const up=async(n,b,t)=>{const{error}=await SB.storage.from(RG).upload(cid+'/'+n,b,{upsert:true,contentType:t});if(error)throw new Error('archiviazione non riuscita ('+error.message+')')};
-  await up('registro.pdf',new Blob([b64u8(r.pdf)],{type:'application/pdf'}),'application/pdf');await up('registro.docx',new Blob([docx],{type:DOCXT}),DOCXT);
-  const c=S.clienti[cid];if(c){const g=c.registro||{};await put('clienti',cid,{...c,registro:{...g,emissione:g.emissione||today(),pagine:pag||g.pagine||'',agg:new Date().toISOString()}})}
-  toast('Registro antincendio aggiornato');if($('#rgSt'))showReg(cid)}
- catch(e){toast('Registro non aggiornato: '+(e.message||e));regStato(cid,'Ultimo aggiornamento non riuscito: '+(e.message||e))}
+ regBusy[cid]=(async()=>{try{const c=S.clienti[cid];if(!c)return;const dati=regDati(cid);
+  const{error}=await SB.storage.from(RG).upload(cid+'/dati.json',new Blob([JSON.stringify(dati)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
+  if(error)throw new Error(/bucket|not found/i.test(error.message)?'manca l’archivio “registri” (script 04_registro.sql)':error.message);
+  const g=c.registro||{};await put('clienti',cid,{...c,registro:{...g,emissione:g.emissione||today(),agg:new Date().toISOString()}});
+  if(!quiet)toast('Registro aggiornato');if($('#rgSt'))showReg(cid)}
+ catch(e){toast('Registro non aggiornato per l’area cliente: '+(e.message||e))}
  finally{delete regBusy[cid];if(regAgain[cid]){delete regAgain[cid];aggiornaRegistro(cid,true)}}})();
  return regBusy[cid]}
-function regStato(cid,t){const e=$('#rgSt');if(e&&e.dataset.c===cid)e.textContent=t}
-const regNome=(cid,ext)=>('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.'+ext;
-async function regScarica(cid,ext){if(!window.SB)return toast('Disponibile nella versione online');const{data,error}=await SB.storage.from(RG).download(cid+'/registro.'+ext);
- if(error||!data)return toast('Registro non ancora disponibile: premi «Aggiorna ora»');try{await dl.save({filename:regNome(cid,ext),data,mimeType:data.type})}catch(_){toast('Download non completato')}}
+async function regApri(cid){const w=REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra del registro: consenti i popup per questo sito');
+ try{await REGISTRO.apri(w,regDati(cid),{titolo:regNome(cid),nota:'Registro antincendio · '+esc(cliN(cid))})}catch(e){try{w.close()}catch(_){}toast('Registro non disponibile: '+(e.message||e))}}
+const regNome=(cid)=>('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
 function regMancano(g){return [['dl','datore di lavoro'],['sl_via','sede legale'],['rspp','RSPP'],['addetti','addetti antincendio']].filter(([k])=>!g[k]).map(x=>x[1])}
-function showReg(cid){const g=regG(cid),mm=regMancano(g),busy=!!regBusy[cid];
+function showReg(cid){const g=regG(cid),mm=regMancano(g);
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Registro antincendio · ${esc(cliN(cid))}</h3>
- <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${busy?'Aggiornamento in corso…':g.agg?`Aggiornato il ${esc(quando(g.agg))}${g.pagine?` · ${esc(g.pagine)} pagine (allegati esclusi)`:''}`:'Non ancora generato.'}</p>
- <p class="hint">Il registro si aggiorna da solo dopo ogni rapportino salvato o modificato. Il cliente lo scarica in PDF dalla sua area.</p>
+ <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${g.agg?`Aggiornato il ${esc(quando(g.agg))}`:'Si aggiornerà al prossimo rapportino.'}</p>
+ <p class="hint">Il registro si compone ogni volta con gli ultimi dati: anagrafica, presidi e tutti i rapportini. Si apre già impaginato: «Scarica PDF / Stampa» e scegli «Salva come PDF». Il cliente lo scarica allo stesso modo dalla sua area.</p>
  ${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati del registro: ${esc(mm.join(', '))}.</p>`:''}
- <div class="acts"><button type="button" class="b2" id="rgDati">Dati del registro</button><span class="sp"></span><button type="button" class="b3" id="rgW">Word</button><button type="button" class="b2" id="rgP"${g.agg?'':' disabled'}>Scarica PDF</button><button type="button" class="b" id="rgA"${busy?' disabled':''}>Aggiorna ora</button></div>
- <div class="acts" style="margin-top:4px"><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button></div></div></div>`;
+ <div class="acts"><button type="button" class="b2" id="rgDati">Dati del registro</button><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button><button type="button" class="b" id="rgP">Apri il registro</button></div></div></div>`;
  $('#rgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
- $('#rgDati').onclick=()=>regForm(cid);$('#rgP').onclick=()=>regScarica(cid,'pdf');$('#rgW').onclick=()=>regScarica(cid,'docx');
- $('#rgA').onclick=()=>{$('#rgA').disabled=true;aggiornaRegistro(cid)}}
+ $('#rgDati').onclick=()=>regForm(cid);$('#rgP').onclick=()=>regApri(cid)}
 function regForm(cid){const g=regG(cid);
  const F=[{k:'ragione',l:'Ragione sociale',req:1},{k:'sl_via',l:'Sede legale – via e civico',half:1,ph:'Via Piave, 5'},{k:'sl_cap',l:'Sede legale – CAP e città',half:1,ph:'20003 Casorezzo (MI)'},
   {k:'up',l:'Unità produttiva – indirizzo completo'},{k:'uo',l:'Unità operativa',half:1,ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta nell’unità operativa',half:1},
@@ -788,22 +773,13 @@ function regForm(cid){const g=regG(cid);
   {k:'addetti_ps',l:'Addetti primo soccorso – uno per riga: Cognome Nome; telefono',t:'textarea',rows:2,ph:'Bianchi Anna; 333 7654321'},
   {k:'formazione',l:'Formazione ed esercitazioni – una per riga: Partecipante; livello; esito',t:'textarea',rows:2,ph:'Rossi Mario; Addetto antincendio livello 2; Formato'},
   {k:'data_form',l:'Data della scheda formazione',t:'date',half:1},{k:'emissione',l:'Data di prima emissione',t:'date',half:1},{k:'revisione',l:'Revisione',half:1,ph:'-'}];
- form('Dati del registro · '+cliN(cid),F,g,async v=>{const c=S.clienti[cid];if(!c)return;await put('clienti',cid,{...c,registro:{...(c.registro||{}),...v}});toast('Dati del registro salvati');aggiornaRegistro(cid,true);showReg(cid)},{wide:true,ok:'Salva e aggiorna'})}
-// Modello Word del registro (Impostazioni)
-function regModCard(){return window.SB?`<div class="card"><h3>Modello del registro antincendio</h3><p class="mut" style="font-size:14px;margin-top:0">Il documento Word da cui nasce il registro di ogni cliente: grafica e testi restano quelli del modello, i segnaposto {{…}} si riempiono con i dati del cliente e dei rapportini.</p><p id="rgMod" style="margin:0 0 12px">Verifica in corso…</p><div class="btns"><button class="b" data-a="rgm-up">Carica modello (.docx)</button><button class="b2" data-a="rgm-dl">Scarica modello attuale</button></div><input type="file" id="rgFile" accept=".docx" hidden></div>`:''}
-async function regModInfo(){const e=$('#rgMod');if(!e||!window.SB)return;const{data,error}=await SB.storage.from(RG).list('_modello');const f=(data||[]).find(x=>x.name==='registro.docx');
- e.textContent=error?'Archivio “registri” non trovato: esegui lo script 04_registro.sql in Supabase.':f?'Modello caricato il '+quando(f.updated_at||f.created_at):'Nessun modello caricato.'}
-function regModUp(){const i=$('#rgFile');if(!i)return;i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(!/\.docx$/i.test(f.name))return toast('Serve un file Word .docx');
- const{error}=await SB.storage.from(RG).upload('_modello/registro.docx',f,{upsert:true,contentType:DOCXT});toast(error?'Modello non caricato: '+error.message:'Modello del registro caricato');regModInfo()};i.click()}
-async function regModDl(){const{data,error}=await SB.storage.from(RG).download('_modello/registro.docx');if(error||!data)return toast('Nessun modello caricato');try{await dl.save({filename:'Modello registro antincendio.docx',data,mimeType:DOCXT})}catch(_){toast('Download non completato')}}
-
+ form('Dati del registro · '+cliN(cid),F,g,async v=>{const c=S.clienti[cid];if(!c)return;await put('clienti',cid,{...c,registro:{...(c.registro||{}),...v}});toast('Dati del registro salvati');showReg(cid);aggiornaRegistro(cid,true)},{wide:true,ok:'Salva'})}
 /* ---------- impostazioni ---------- */
 function vImpostazioni(){const T=tipi(),us=[...new Set([...Object.keys(S.utenti),me.id].filter(Boolean))];
  return `<div class="imp"><div class="head"><div><h1>Impostazioni</h1><p class="mut">Periodicità usate per calcolare le scadenze, e ruoli del personale.</p></div></div>
  <div class="card"><h3>Periodicità (mesi)</h3><div class="scroll"><table class="t"><thead><tr><th>Presidio</th>${Object.keys(OPS).map(k=>`<th class="num">${OPSH[k]}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([k,t])=>`<tr><td>${esc(t.nome)}</td>${Object.keys(OPS).map(o=>`<td class="num">${DEF[k][o]?`<input class="in per" style="width:80px;text-align:right" type="number" min="1" step="1" inputmode="numeric" data-k="${k}" data-o="${o}" value="${esc(t[o])}" aria-label="${esc(t.nome+' '+OPSH[o])}">`:'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}<tr><td>Estintore a polvere <b>immesso sul mercato prima del 25/07/2024</b><small class="mut" style="display:block">Vale anche quando la data di fabbricazione non è inserita</small></td>${Object.keys(OPS).map(o=>`<td class="num">${o==='rev'?`<input class="in per" style="width:80px;text-align:right" type="number" min="1" step="1" inputmode="numeric" data-k="est_polvere" data-o="revPre" value="${esc(T.est_polvere.revPre)}" aria-label="Revisione estintori a polvere prima del 25/07/2024">`:'<span class="mut">come sopra</span>'}</td>`).join('')}</tr></tbody></table></div>
  <p class="mut" style="font-size:14px">Valori iniziali: estintori secondo il prospetto 2 della UNI 9994-1:2024 (in vigore dal 25 luglio 2024). Revisione a polvere: 60 mesi per gli estintori immessi sul mercato dopo il 25/07/2024, 36 mesi per quelli già sul mercato a quella data (prudenza indicata da costruttori e manutentori, in linea con il libretto d’origine); l’app usa la data di fabbricazione del presidio. Idranti e naspi: controllo semestrale (UNI 10779), controllo e manutenzione annuale e prova a pressione delle tubazioni ogni 5 anni (UNI EN 671-3); porte e maniglioni UNI 11473. Il controllo periodico scade a fine mese. Verifica sempre i valori sul testo della norma e sulle istruzioni del fabbricante.</p>
  <div class="btns"><button class="b" data-a="per-save">Salva periodicità</button><button class="b2" data-a="per-reset">Ripristina valori iniziali</button></div></div>
- ${regModCard()}${window.SB?(setTimeout(regModInfo,0),''):''}
  <div class="card"><h3>Listino prezzi (€)</h3><p class="mut" style="font-size:14px;margin:-6px 0 10px">Prezzo per singola operazione su ogni presidio. Il rapportino somma le operazioni fatte e il diritto di uscita, e propone l’importo; l’ufficio può sempre correggerlo.</p>
  <label class="fl" style="max-width:280px;margin-bottom:10px" for="lU"><span>Diritto di uscita per intervento</span><input id="lU" class="lst" data-k="_u" inputmode="decimal" value="${esc(S.listino?.uscita?String(S.listino.uscita).replace('.',','):'')}"></label>
  <div class="scroll"><table class="t"><thead><tr><th>Presidio</th>${LOPS.map(([,l])=>`<th class="num">${l}</th>`).join('')}</tr></thead><tbody>${Object.entries(T).map(([k,t])=>`<tr><td>${esc(t.nome)}</td>${LOPS.map(([o,l])=>`<td class="num">${o==='sost'||DEF[k][o]?`<input class="in lst" style="width:90px;text-align:right" inputmode="decimal" data-k="${k}" data-o="${o}" value="${esc(S.listino?.t?.[k]?.[o]!=null&&S.listino.t[k][o]!==''?String(S.listino.t[k][o]).replace('.',','):'')}" aria-label="${esc(t.nome+' '+l)}">`:'<span class="mut">—</span>'}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
@@ -1154,7 +1130,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='cl-new'||a==='cl-edit'){const c=id?S.clienti[id]:{};form(id?'Modifica cliente':'Nuovo cliente',[{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente',half:1},{k:'indirizzo',l:'Indirizzo',ph:'Via X, N - CAP Città (PR)'},{k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'note',l:'Note',t:'textarea',rows:2}],c,
   async v=>{const nid=id||uid();await put('clienti',nid,{...(id?{}:{creato:today()}),...c,...v});toast('Cliente salvato');if(!id)location.hash='#cliente-'+nid},
   id?{del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{})}
- else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);else if(a==='rgm-up')regModUp();else if(a==='rgm-dl')regModDl();
+ else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
  else if(a==='int')showInt(id);else if(a==='r-edit')editRapp(id);else if(a==='r-altro'){R.altro=true;saveDraft();render()}else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='econ')econForm(id);else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')showStato(id);else if(a==='cat'){fCat=id;render()}
