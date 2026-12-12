@@ -326,7 +326,7 @@ def para(p, ctx, intable=False):
             kind, v, nrp, npp, suff = nl
             P = {**P, **{k: v2 for k, v2 in npp.items() if k.startswith('ind_')}} if not any(k.startswith('ind_') for k in (pprops(pPr) if pPr is not None else {})) else P
             hang = P.get('ind_hanging', 0)
-            lr = {**Rr, **nrp}
+            lr = {**(rprops(mark, Rr) if mark is not None else Rr), **nrp}  # come Word: il numero segue il segno di paragrafo
             stl = cls(rcss(lr))
             width = ''
             if suff == 'tab':

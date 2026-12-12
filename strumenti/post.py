@@ -21,6 +21,20 @@ t = t.replace('\x00H', data + head).replace('\x00R', riga).replace('\x00D', '')
 t = re.sub(r'<td( colspan="\d+")? class="(c\d+)">', lambda m: f'<td{m.group(1) or ""} class="{m.group(2)}" style="padding:2pt 3pt">', t)
 s = s[:a] + t + s[b:]
 if 'data-loop="controlli"' not in s: raise SystemExit('errore')
+# --- il riquadro "Sistema di gestione" dopo la copertina va in cima alla pagina 2
+doc_i = s.index('<template id="m-doc">')
+occ = [m.start() for m in re.finditer('Sistema di Gestione della Salute', s[doc_i:])]
+k = doc_i + occ[1]; t0 = s.rfind('<table', 0, k)
+s = s[:t0] + '<div class="pb"></div>' + s[t0:]
+# --- niente evidenziatore giallo (tabella 6.1)
+s = re.sub(r';?background:#(?:ff0|FFFF00|ffff00)\b', '', s)
+# --- Allegato III: spazio tra la scheda di un controllo e la successiva
+a = s.index('data-loop="controlli"'); t1 = s.index('<table class="wt" style="', a)
+s = s[:t1] + s[t1:].replace('<table class="wt" style="', '<table class="wt" style="margin-bottom:12pt;', 1)
+# --- Allegato VI: la data è già in ogni riga, via la riga "Data:" in fondo
+a = s.index('Osservazioni relative'); b = s.index('</table>', a)
+seg = s[a:b]; seg = re.sub(r'<tr(?:(?!<tr).)*?>Data:</span>.*?</tr>', '', seg, count=1, flags=re.S)
+s = s[:a] + seg + s[b:]
 open(os.path.join(D, 'modello.html'), 'w').write(s)
 
 # il modello del rapportino si genera dal suo Word con d2h.py (vedi istruzioni in testa)

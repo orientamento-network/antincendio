@@ -25,6 +25,8 @@ table.wt{border-collapse:collapse;table-layout:fixed}
 table.wt td{word-wrap:break-word;overflow-wrap:break-word}
 tr.lr>td{padding-left:3pt!important;padding-right:3pt!important}
 tr.lr>td:first-child{white-space:nowrap}
+tr.lr>td{vertical-align:middle!important}
+tr.lr>td p{margin-top:0!important;margin-bottom:0!important}
 .tab{display:inline-block;width:1.2em}
 p.toc{display:flex;align-items:baseline}
 p.toc .tt{flex:0 1 auto}
@@ -35,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=7').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=8').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -210,12 +212,12 @@ p.toc .nn{display:inline-block}
       for (const q of ft.querySelectorAll('p')) {
         const tabs = q.querySelectorAll('.tab'); if (!tabs.length) continue;
         const ultimo = tabs[tabs.length - 1], sx = d.createElement('span'), dx = d.createElement('span');
-        let dopo = false, rientro = 0, inizio = true;
+        let dopo = false, rientro = 0, inizio = true; const ri = parseFloat(getComputedStyle(q).textIndent) || 0;
         for (const n of [...q.childNodes]) {
           // tabulazioni prima del testo = rientro (tabulazione predefinita di Word: 1,25 cm), come nel Word
           if (inizio && n !== ultimo && n.classList && n.classList.contains('tab')) { rientro += 12.5; n.remove(); continue }
           if (n.textContent.trim()) inizio = false; if (n === ultimo) { dopo = true; n.remove(); continue } if (n.classList && n.classList.contains('tab')) { n.remove(); continue } (dopo ? dx : sx).appendChild(n) }
-        sx.style.cssText = 'flex:1 1 auto;min-width:0;text-align:left;padding-left:' + rientro + 'mm'; dx.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding-left:8pt';
+        sx.style.cssText = 'flex:1 1 auto;min-width:0;text-align:left;padding-left:calc(' + rientro + 'mm + ' + ri + 'px)'; dx.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding-left:8pt';
         q.append(sx, dx); q.style.display = 'flex'; q.style.alignItems = 'baseline'; q.style.textIndent = '0';
       }
       ft.querySelectorAll('.f-page').forEach(e => e.textContent = p.n);

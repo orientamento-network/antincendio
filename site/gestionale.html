@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=7"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=8"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -830,7 +830,7 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
   medico:g.medico||'',medico_tel:g.medico_tel||'',rls:g.rls||'',rls_tel:g.rls_tel||'',
   addetti_antincendio:add,addetti_ps:aRighe(g.addetti_ps,['nome','tel']).map(o=>({nome:o.nome||'',tel:o.tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
-  formazione:(()=>{const ad=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).filter(o=>o.livello||o.esito);const vf=aRighe(g.formazione,['nome','livello','esito']).filter(o=>!ad.some(a=>(a.nome||'').toLowerCase()===(o.nome||'').toLowerCase()));return [...ad,...vf].map((o,k)=>({n:k+1,partecipante:o.nome||'',livello:(o.livello||'')+(o.form?' del '+dataIt(o.form):''),esito:o.esito||''}))})(),data_formazione:aRighe(g.addetti,['nome']).some(o=>o.livello||o.esito)||aRighe(g.formazione,['nome']).length?it(g.formAgg||regDate(cid).em):'',
+  formazione:(()=>{const ad=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).filter(o=>o.livello||o.esito);const vf=aRighe(g.formazione,['nome','livello','esito']).filter(o=>!ad.some(a=>(a.nome||'').toLowerCase()===(o.nome||'').toLowerCase()));return [...ad,...vf].map((o,k)=>({n:k+1,partecipante:o.nome||'',livello:(o.livello||'')+(o.form?' del '+dataIt(o.form):''),esito:o.esito||''}))})(),data_formazione:(()=>{const d=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).map(o=>isoDa(o.form)).filter(x=>/^\d{4}-\d{2}-\d{2}$/.test(x||'')).sort().pop();return d?it(d):''})(),
   controlli,non_conformita,pagine:'§PAGINE§',tecnici:Object.fromEntries(Object.entries(S.interventi).filter(([,i])=>i.clienteId===cid).map(([id,i])=>[id,nm(i.tecnico)]))}}
 // Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
