@@ -17,7 +17,7 @@ h1,h2,h3{font-family:Jost,system-ui,sans-serif;font-weight:400;line-height:1.1;l
 h1{font-size:clamp(30px,4.2vw,46px)}h2{font-size:30px}h3{font-size:21px;font-weight:500;letter-spacing:-.005em}
 button,input,select,textarea{font:inherit;color:inherit}
 .mut{color:var(--mut)}.sp{flex:1}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.t th.num{text-align:right}.t th.cen,.t td.cen{text-align:center;font-variant-numeric:tabular-nums}
-.sedi{display:flex;gap:12px;margin-top:4px;font-size:14px}.sedi label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.t.tcat td{vertical-align:middle}.tcl{table-layout:fixed}.t.tcl td{vertical-align:middle}.t.tcl th{vertical-align:bottom}@media(max-width:600px){.tcl{table-layout:auto}.tcl colgroup{display:none}.stack.tcl td.cen{text-align:start}}.t td.esi{white-space:normal}.t td.esi .chip{margin:2px 4px 2px 0}.nw{white-space:nowrap}.t .ctr{text-align:center}
+.sedi{display:flex;gap:12px;margin-top:4px;font-size:14px}.sedi label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.fsez{width:100%;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.fsez:first-of-type{border-top:0;padding-top:0;margin-top:4px}.t.tcat td{vertical-align:middle}.tcl{table-layout:fixed}.t.tcl td{vertical-align:middle}.t.tcl th{vertical-align:bottom}@media(max-width:600px){.tcl{table-layout:auto}.tcl colgroup{display:none}.stack.tcl td.cen{text-align:start}}.t td.esi{white-space:normal}.t td.esi .chip{margin:2px 4px 2px 0}.nw{white-space:nowrap}.t .ctr{text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <script src="/lib/loader.js?v=1"></script><script>LOADER.show('Caricamento dei dati…',{subito:true,da:35})</script>
@@ -331,7 +331,7 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on
 const close=()=>{$('#modal').innerHTML=''};
 function ask(msg,ok='Elimina'){return new Promise(res=>{$('#modal2').innerHTML=`<div class="ov" id="ov2"><div class="dlg" role="dialog" aria-modal="true"><h3>Conferma</h3><p class="hint" style="color:var(--ink);font-size:16px">${esc(msg)}</p><div class="acts"><span class="sp"></span><button class="b2" id="aN">Annulla</button><button class="b" id="aY">${esc(ok)}</button></div></div></div>`;
  const done=v=>{$('#modal2').innerHTML='';res(v)};$('#aN').onclick=()=>done(false);$('#aY').onclick=()=>done(true);$('#aY').focus()})}
-function fieldH(f,v){const id='f_'+f.k;v=v??'';let i;
+function fieldH(f,v){if(f.t==='sez')return `<h4 class="fsez">${esc(f.l)}</h4>`;const id='f_'+f.k;v=v??'';let i;
  if(f.t==='select')i=`<select name="${f.k}" id="${id}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
  else if(f.t==='textarea')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||3}"${f.ph?` placeholder="${esc(f.ph)}"`:''}>${esc(v)}</textarea>`;
  else if(f.t==='checks'){const sel=new Set(Array.isArray(v)?v:String(v).split(',').filter(Boolean));
@@ -343,7 +343,7 @@ function form(title,fields,vals,onOK,opt={}){
  const F=$('#dlg');setTimeout(()=>F.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),0);
  $('#dlgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
  if(opt.del)$('#dlgDel').onclick=async()=>{if(await ask(opt.delMsg||'Eliminare definitivamente?')){close();opt.del()}};
- F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)v[f.k]=f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
+ F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)if(f.t!=='sez')v[f.k]=f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
   for(const f of fields)if(f.req&&!v[f.k]){toast('Compila: '+f.l);F.elements[f.k].focus();return}
   if(opt.check){const m=await opt.check(v);if(m){toast(m);return}}
   close();try{await onOK(v)}catch(_){}}}
@@ -460,8 +460,8 @@ function vCliente(id){const c=S.clienti[id];if(!c)return `<div class="card empty
  const shown=fCat==='dismessi'?ps.filter(p=>p.stato==='dismesso'):vis.filter(p=>fCat==='tutti'||DEF[p.tipo]?.cat===fCat);
  const ints=Object.entries(S.interventi).filter(([,i])=>i.clienteId===id).sort((a,b)=>b[1].data.localeCompare(a[1].data));
  const cats=CATORD.filter(k=>vis.some(p=>DEF[p.tipo]?.cat===k));
- return `<p style="margin:0 0 8px"><a href="#clienti">← Clienti</a></p><div class="head"><div><h1>${esc(c.nome)}</h1><p class="mut">${esc(c.indirizzo||'')}</p></div><span class="sp"></span><div class="btns"><button class="b" data-a="rapp" data-id="${id}">Nuovo rapportino</button><button class="b2" data-a="piano-cl" data-id="${id}">Attività da fare</button>${uff()?`<button class="b2" data-a="ag-new" data-id="${id}">Pianifica visita</button><button class="b2" data-a="reg" data-id="${id}">Registro</button><button class="b2" data-a="econ" data-id="${id}">Condizioni economiche</button><button class="b2" data-a="cl-edit" data-id="${id}">Modifica</button>`:''}</div></div>
- <div class="card info">${[['Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note],...(uff()?[['Condizioni economiche',econTxt(id)+(c.econ?.note?' · '+c.econ.note:'')]]:[])].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
+ return `<p style="margin:0 0 8px"><a href="#clienti">← Clienti</a></p><div class="head"><div><h1>${esc(c.nome)}</h1><p class="mut">${esc(c.indirizzo||'')}</p></div><span class="sp"></span><div class="btns"><button class="b" data-a="rapp" data-id="${id}">Nuovo rapportino</button><button class="b2" data-a="piano-cl" data-id="${id}">Attività da fare</button>${uff()?`<button class="b2" data-a="ag-new" data-id="${id}">Pianifica visita</button><button class="b2" data-a="reg" data-id="${id}">Registro</button><button class="b2" data-a="econ" data-id="${id}">Condizioni economiche</button><button class="b2" data-a="cl-edit" data-id="${id}">Scheda azienda</button>`:''}</div></div>
+ <div class="card info">${[['CF / Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(()=>{const r=c.registro||{},ad=righeTxt(r.addetti).map(x=>x[0]).filter(Boolean);return [['Codice ATECO',r.ateco],['Classe antincendio',r.cai],['Datore di lavoro',r.dl],['RSPP',r.rspp],['Medico competente',r.medico],['RLS',r.rls],['Addetti antincendio',ad.join(', ')]]})(),...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note],...(uff()?[['Condizioni economiche',econTxt(id)+(c.econ?.note?' · '+c.econ.note:'')]]:[])].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
  <div class="card"><div class="head" style="margin-bottom:10px"><h3>Presidi</h3><span class="sp"></span><div class="btns"><button class="b3" data-a="p-new" data-id="${id}">+ Presidio</button><button class="b3" data-a="imp" data-id="${id}">Incolla da Excel</button></div></div>
  <div class="tabs">${[['tutti','Tutti ('+vis.length+')'],...cats.map(k=>[k,CAT[k]]),...(ps.some(p=>p.stato==='dismesso')?[['dismessi','Dismessi']]:[])].map(([k,l])=>`<button data-a="cat" data-id="${k}" class="${fCat===k?'on':''}">${esc(l)}</button>`).join('')}</div>
  ${shown.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Ult. controllo</th><th>Prossimo controllo</th><th>Revisione</th><th>Collaudo / prova</th><th>Stato</th></tr></thead><tbody>${shown.map(p=>{const s=Object.fromEntries(scad(p).map(x=>[x.k,x]));const w=p.stato==='dismesso'?null:worst(p);
@@ -549,6 +549,28 @@ const rappName=id=>{const i=S.interventi[id];return('29.04.02.Rapporto di interv
 // numero del rapportino, progressivo per cliente: quello salvato, oppure l'ordine di data per i rapportini precedenti
 function numRapp(id){const i=S.interventi[id];if(i.numero)return i.numero;const l=Object.entries(S.interventi).filter(([,x])=>x.clienteId===i.clienteId).sort((a,b)=>(a[1].data||'').localeCompare(b[1].data||'')||(a[1].creato||'').localeCompare(b[1].creato||''));let n=0;for(const [k,x] of l){n=x.numero||n+1;if(k===id)return n}return n}
 function numProssimo(cid){let m=0;for(const [k,x] of Object.entries(S.interventi))if(x.clienteId===cid)m=Math.max(m,numRapp(k));return m+1}
+// scheda azienda: anagrafica e dati del registro antincendio in un unico modulo
+const CLI_BASE=['nome','piva','referente','indirizzo','tel','email','tecnico','note'];
+function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),...c};
+ form(id?'Scheda azienda · '+c.nome:'Nuovo cliente',[
+  {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Codice fiscale / Partita IVA',half:1},{k:'referente',l:'Referente',half:1},
+  {k:'indirizzo',l:'Sede legale',ph:'Via X, N - CAP Città (PR)'},{k:'up',l:'Unità produttiva',ph:'Vuoto = sede legale'},
+  {k:'uo',l:'Unità operativa',half:1,ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta',half:1},
+  {k:'ateco',l:'Codice ATECO e descrizione'},{k:'cps',l:'Classe primo soccorso',half:1,list:['A','B','C','B-C']},{k:'cai',l:'Classe antincendio',half:1,list:['Livello 1','Livello 2','Livello 3']},
+  {k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'tecnico',l:'Tecnico assegnato (decide la sede del registro)',t:'select',opts:[['','— nessuno —'],...tecOpts()]},
+  {k:'s2',t:'sez',l:'Figure della sicurezza'},{k:'dl',l:'Datore di lavoro',half:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro'},
+  {k:'rspp',l:'RSPP',half:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP',half:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1},
+  {k:'medico',l:'Medico competente',half:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1},{k:'rls_tel',l:'Telefono RLS',half:1},
+  {k:'s3',t:'sez',l:'Addetti e formazione'},
+  {k:'addetti',l:'Addetti antincendio – uno per riga: Cognome Nome; telefono; qualifica; data nomina; formazione',t:'textarea',rows:3,ph:'Rossi Mario; 333 1234567; Operaio; 10/01/2026; 15/01/2026'},
+  {k:'addetti_ps',l:'Addetti primo soccorso – uno per riga: Cognome Nome; telefono',t:'textarea',rows:2,ph:'Bianchi Anna; 333 7654321'},
+  {k:'formazione',l:'Formazione ed esercitazioni antincendio – una per riga: Partecipante; livello; esito',t:'textarea',rows:2,ph:'Rossi Mario; Addetto antincendio livello 2; Formato'},
+  {k:'s4',t:'sez',l:'Altro'},{k:'note',l:'Note',t:'textarea',rows:2}],v0,
+  async v=>{const nid=id||uid(),base={},reg={...(c.registro||{})};let cambiato=false;
+   for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if((reg[k]||'')!==x)cambiato=true;reg[k]=x}}
+   if(id&&cambiato)reg.modificato=today();if((c.registro||{}).formazione!==reg.formazione&&reg.formazione)reg.formAgg=today();
+   const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(!id)location.hash='#cliente-'+nid},
+  id?{wide:true,del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{wide:true})}
 function rappDati(id){const i=S.interventi[id],g=regG(i.clienteId);return REGISTRO.datiRapportino(i,{cliente:S.clienti[i.clienteId]||{},intest:{ragione:g.ragione,via:g.sl_via,cap:g.sl_cap},T:tipi(),numLab,OPS,esiti:ESL,cap:pid=>S.presidi[pid]?.car?.cap||'',tecnico:nm(i.tecnico),numero:numRapp(id)})}
 async function dlRapp(id){const w=REGISTRO.finestra();if(!w){toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');return false}
  try{const i=S.interventi[id];if(window.SB&&i.pdf&&await DOCWORD.mostra(w,i.clienteId+'/rapportini/'+id+'.pdf',rappName(id).replace(/\.html$/,'')))return true;await REGISTRO.apri(w,rappDati(id),{modello:'rapportino',titolo:rappName(id).replace(/\.html$/,''),nota:'Rapportino · '+esc(cliN(S.interventi[id].clienteId))});return true}catch(e){try{w.close()}catch(_){}toast('Rapportino non disponibile: '+(e.message||e));return false}}
@@ -731,7 +753,12 @@ function importForm(cid){form('Incolla presidi da Excel · '+cliN(cid),[{k:'txt'
 const RG='registri',DITTA='Orientamento Group s.r.l.';
 const itx=s=>s?it(s):'';
 const righeTxt=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean).map(x=>x.split(';').map(y=>y.trim()));
-const regG=cid=>{const c=S.clienti[cid]||{};return {ragione:c.nome||'',up:c.indirizzo||'',piva:c.piva||'',tel:c.tel||'',email:c.email||'',...(c.registro||{})}};
+// dati del registro: anagrafica del cliente + dati della scheda azienda; sede legale divisa in "via" e "CAP città" al trattino
+const regG=cid=>{const c=S.clienti[cid]||{},r=c.registro||{},ind=c.indirizzo||'',k=ind.lastIndexOf(' - ');
+ return {...r,ragione:c.nome||'',piva:c.piva||'',tel:c.tel||'',email:c.email||'',sl_via:k>0?ind.slice(0,k).trim():ind,sl_cap:k>0?ind.slice(k+3).trim():'',up:r.up||ind}};
+// prima emissione: quando il cliente è stato inserito; revisione: ultimo aggiornamento automatico (rapportino o dati cambiati), altrimenti "-"
+function regDate(cid){const c=S.clienti[cid]||{},r=c.registro||{},ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).map(i=>i.data).filter(Boolean).sort();
+ const em=c.creato||ints[0]||today();const rev=[ints[ints.length-1],r.modificato].filter(d=>d&&d>em).sort().pop();return {em,rev}}
 const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'};
 function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
  const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
@@ -753,14 +780,14 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
  const nc=[];ints.forEach(i=>(i.righe||[]).filter(r=>r.esito==='non conforme').forEach(r=>nc.push(`${it(i.data)} – ${numTxt(r)} ${T[r.tipo]?.nome||''}${r.ubic?' ('+r.ubic+')':''}: ${r.note||'non conforme'}`)));
  const non_conformita=[...nc,...Array(Math.max(0,10-nc.length)).fill('')].map((testo,k)=>({n:k+1,testo}));
  return {ragione_sociale:g.ragione,sede_legale:sl,unita_produttiva:g.up||sl,intest_indirizzo:g.sl_via||'',intest_cap_citta:g.sl_cap||'',
-  data_emissione:it(g.emissione||today()),revisione:g.revisione||'-',codice_ateco:g.ateco||'',cf_piva:g.piva||'',classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
+  data_emissione:it(regDate(cid).em),revisione:regDate(cid).rev?it(regDate(cid).rev):'-',codice_ateco:g.ateco||'',cf_piva:g.piva||'',classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
   unita_operativa:g.uo||g.ragione,attivita_uo:g.attivita||'',telefono:g.tel||'',email:g.email||'',
   datore_lavoro:dl,datore_lavoro_tel:g.dl_tel||'',responsabile_registro:g.resp||dl,
   rspp:g.rspp||'',rspp_tel:g.rspp_tel||'',rspp_indirizzo:g.rspp_via||'',rspp_cap:g.rspp_cap||'',rspp_citta:g.rspp_citta||'',
   medico:g.medico||'',medico_tel:g.medico_tel||'',rls:g.rls||'',rls_tel:g.rls_tel||'',
   addetti_antincendio:add,addetti_ps:righeTxt(g.addetti_ps).map(([nome,tel])=>({nome:nome||'',tel:tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
-  formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.data_form?it(g.data_form):'',
+  formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.formazione?it(g.formAgg||regDate(cid).em):'',
   controlli,non_conformita,pagine:'§PAGINE§',tecnici:Object.fromEntries(Object.entries(S.interventi).filter(([,i])=>i.clienteId===cid).map(([id,i])=>[id,nm(i.tecnico)]))}}
 // Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
@@ -776,10 +803,10 @@ async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db')return;
  regBusy[cid]=(async()=>{try{const c=S.clienti[cid];if(!c)return;const dati=regDati(cid);
   const{error}=await SB.storage.from(RG).upload(cid+'/dati.json',new Blob([JSON.stringify(dati)],{type:'application/json'}),{upsert:true,contentType:'application/json'});
   if(error)throw new Error(/bucket|not found/i.test(error.message)?'manca l’archivio “registri” (script 04_registro.sql)':error.message);
-  const g=c.registro||{},emissione=g.emissione||today();let pdf=null;
-  if(CONVERTI)try{regStato(cid,'Creazione del PDF del registro…');const dr={...dati,data_emissione:it(emissione),pagine:g.pagine||''};pdf=await DOCWORD.genera(regModNome(cid),dr,cid+'/registro.pdf');if(pdf===false)pdf=await DOCWORD.genera('registro',dr,cid+'/registro.pdf')}
+  const g=c.registro||{};let pdf=null;
+  if(CONVERTI)try{regStato(cid,'Creazione del PDF del registro…');const dr={...dati,pagine:g.pagine||''};pdf=await DOCWORD.genera(regModNome(cid),dr,cid+'/registro.pdf');if(pdf===false)pdf=await DOCWORD.genera('registro',dr,cid+'/registro.pdf')}
   catch(e){toast('PDF del registro non creato: '+(e.message||e))}
-  const c2=S.clienti[cid]||c,g2=c2.registro||{};await put('clienti',cid,{...c2,registro:{...g2,emissione,agg:new Date().toISOString(),...(pdf?{pdf:new Date().toISOString(),pagine:pdf.pagine||g2.pagine||''}:{})}});
+  const c2=S.clienti[cid]||c,g2=c2.registro||{};await put('clienti',cid,{...c2,registro:{...g2,agg:new Date().toISOString(),...(pdf?{pdf:new Date().toISOString(),pagine:pdf.pagine||g2.pagine||''}:{})}});
   if(!quiet)toast(pdf?'Registro aggiornato, PDF pronto':'Registro aggiornato');if($('#rgSt'))showReg(cid)}
  catch(e){toast('Registro non aggiornato per l’area cliente: '+(e.message||e))}
  finally{delete regBusy[cid];if(regAgain[cid]){delete regAgain[cid];aggiornaRegistro(cid,true)}}})();
@@ -792,23 +819,10 @@ function showReg(cid){const g=regG(cid),mm=regMancano(g);
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Registro antincendio · ${esc(cliN(cid))}</h3>
  <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${regBusy[cid]?'Aggiornamento in corso…':CONVERTI&&g.pdf?`PDF aggiornato il ${esc(quando(g.pdf))}${g.pagine?` · ${esc(g.pagine)} pagine (allegati esclusi)`:''}`:g.agg?`Aggiornato il ${esc(quando(g.agg))}`:'Si aggiornerà al prossimo rapportino.'}</p>
  <p class="hint">Il registro si compone ogni volta con gli ultimi dati (anagrafica, presidi e tutti i rapportini) con la grafica dello studio. Si apre già impaginato: «Scarica PDF / Stampa» e scegli «Salva come PDF». Il cliente lo scarica allo stesso modo dalla sua area.</p>
- ${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati del registro: ${esc(mm.join(', '))}.</p>`:''}
- <div class="acts"><button type="button" class="b2" id="rgDati">Dati del registro</button><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button>${CONVERTI?`<button type="button" class="b2" id="rgU"${regBusy[cid]?' disabled':''}>Aggiorna ora</button>`:''}<button type="button" class="b" id="rgP">Apri il registro</button></div></div></div>`;
+ <p class="mut" style="margin:0 0 6px">Prima emissione: ${it(regDate(cid).em)} · Revisione: ${regDate(cid).rev?it(regDate(cid).rev):'-'}</p>${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati nella scheda azienda: ${esc(mm.join(', '))}.</p>`:''}
+ <div class="acts"><button type="button" class="b2" id="rgDati">Scheda azienda</button><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button>${CONVERTI?`<button type="button" class="b2" id="rgU"${regBusy[cid]?' disabled':''}>Aggiorna ora</button>`:''}<button type="button" class="b" id="rgP">Apri il registro</button></div></div></div>`;
  $('#rgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
- $('#rgDati').onclick=()=>regForm(cid);$('#rgP').onclick=()=>regApri(cid);if($('#rgU'))$('#rgU').onclick=()=>{$('#rgU').disabled=true;regStato(cid,'Aggiornamento in corso…');aggiornaRegistro(cid)}}
-function regForm(cid){const g=regG(cid);
- const F=[{k:'ragione',l:'Ragione sociale',req:1},{k:'sl_via',l:'Sede legale – via e civico',half:1,ph:'Via Piave, 5'},{k:'sl_cap',l:'Sede legale – CAP e città',half:1,ph:'20003 Casorezzo (MI)'},
-  {k:'up',l:'Unità produttiva – indirizzo completo'},{k:'uo',l:'Unità operativa',half:1,ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta nell’unità operativa',half:1},
-  {k:'ateco',l:'Codice ATECO e descrizione',half:1},{k:'piva',l:'Codice fiscale / Partita IVA',half:1},{k:'cps',l:'Classe primo soccorso',half:1,list:['A','B','C','B-C']},{k:'cai',l:'Classe antincendio',half:1,list:['Livello 1','Livello 2','Livello 3']},
-  {k:'tel',l:'Telefono azienda',half:1},{k:'email',l:'Email azienda',half:1},
-  {k:'dl',l:'Datore di lavoro',half:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro'},
-  {k:'rspp',l:'RSPP',half:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP',half:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1},
-  {k:'medico',l:'Medico competente',half:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1},{k:'rls_tel',l:'Telefono RLS',half:1},
-  {k:'addetti',l:'Addetti antincendio – uno per riga: Cognome Nome; telefono; qualifica; data nomina; formazione',t:'textarea',rows:3,ph:'Rossi Mario; 333 1234567; Operaio; 10/01/2026; 15/01/2026'},
-  {k:'addetti_ps',l:'Addetti primo soccorso – uno per riga: Cognome Nome; telefono',t:'textarea',rows:2,ph:'Bianchi Anna; 333 7654321'},
-  {k:'formazione',l:'Formazione ed esercitazioni – una per riga: Partecipante; livello; esito',t:'textarea',rows:2,ph:'Rossi Mario; Addetto antincendio livello 2; Formato'},
-  {k:'data_form',l:'Data della scheda formazione',t:'date',half:1},{k:'emissione',l:'Data di prima emissione',t:'date',half:1},{k:'revisione',l:'Revisione',half:1,ph:'-'}];
- form('Dati del registro · '+cliN(cid),F,g,async v=>{const c=S.clienti[cid];if(!c)return;await put('clienti',cid,{...c,registro:{...(c.registro||{}),...v}});toast('Dati del registro salvati');showReg(cid);aggiornaRegistro(cid,true)},{wide:true,ok:'Salva'})}
+ $('#rgDati').onclick=()=>cliForm(cid);$('#rgP').onclick=()=>regApri(cid);if($('#rgU'))$('#rgU').onclick=()=>{$('#rgU').disabled=true;regStato(cid,'Aggiornamento in corso…');aggiornaRegistro(cid)}}
 /* ---------- impostazioni ---------- */
 function vImpostazioni(){const T=tipi(),us=[...new Set([...Object.keys(S.utenti),me.id].filter(Boolean))];
  return `<div class="imp"><div class="head"><div><h1>Impostazioni</h1><p class="mut">Periodicità usate per calcolare le scadenze, e ruoli del personale.</p></div></div>
@@ -1218,9 +1232,7 @@ const VIEWS={account:vAccount,richieste:vRichieste,analisi:vAnalisi,magazzino:vM
 document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,id=t.dataset.id;
  if(t.tagName==='TR'&&e.target.closest('button,a')&&e.target.closest('button,a')!==t)return;
  if(a==='go'){close();location.hash='#'+id}
- else if(a==='cl-new'||a==='cl-edit'){const c=id?S.clienti[id]:{};form(id?'Modifica cliente':'Nuovo cliente',[{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente',half:1},{k:'indirizzo',l:'Indirizzo',ph:'Via X, N - CAP Città (PR)'},{k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'tecnico',l:'Tecnico assegnato (decide la sede del registro)',t:'select',opts:[['','— nessuno —'],...tecOpts()]},{k:'note',l:'Note',t:'textarea',rows:2}],c,
-  async v=>{const nid=id||uid();await put('clienti',nid,{...(id?{}:{creato:today()}),...c,...v});toast('Cliente salvato');if(!id)location.hash='#cliente-'+nid},
-  id?{del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{})}
+ else if(a==='cl-new'||a==='cl-edit')cliForm(id);
  else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
