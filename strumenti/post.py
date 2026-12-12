@@ -26,7 +26,7 @@ open(os.path.join(D, 'modello.html'), 'w').write(s)
 style = re.search(r'<style>.*?</style>', s, re.S).group(0)
 tpl = dict(re.findall(r'<template id="m-([a-z0-9_]+)">(.*?)</template>', s, re.S))
 def piede(h):
-    return re.sub(r'(<p class="[^"]*">).*?(<span class="tab)', r'\1<span class="c100">Rapporto di intervento sui presidi antincendio · Sicurtech, un marchio di Orientamento Group s.r.l.</span>\2', h, count=1, flags=re.S)
+    return re.sub(r'(<p class="[^"]*">).*?(<span class="tab)', r'\1<span class="c100">29.04.02.Rapporto di intervento sui presidi antincendio_n.{{numero}}_{{cliente}} del {{data}}</span>\2', h, count=1, flags=re.S)
 TAB = lambda cols: '<table class="wt" style="width:%spt;margin-left:auto;margin-right:auto"><colgroup>%s</colgroup>' % (round(sum(cols), 2), ''.join(f'<col style="width:{c}pt">' for c in cols))
 def cella(cls, pcl, scl, txt, extra=''):
     return f'<td class="{cls}"{extra}><p class="{pcl}"><span class="{scl}">{txt}</span></p></td>'
@@ -34,7 +34,7 @@ dati = [('Cliente', '{{cliente}}'), ('Indirizzo', '{{indirizzo}}'), ('Data inter
 cols = (24, 96, 54, 70, 82, 54, 82.1)
 doc = (
     TAB([462.1]) + '<tr style="height:56.7pt"><td class="c6"><p class="c1"><span class="c0">Rapporto di intervento sui presidi antincendio</span></p>'
-    '<p class="c3"><span class="c2">{{tipo}} del {{data}}</span></p>'
+    '<p class="c3"><span class="c2">Rapporto n. {{numero}} · {{tipo}} del {{data}}</span></p>'
     '<p class="c3"><span class="c4">Controllo e manutenzione secondo UNI 9994-1:2024 e D.M. 1 settembre 2021</span></p></td></tr></table>'
     '<p class="c7">&#8203;</p>'
     + TAB([130, 332.1]) + ''.join(f'<tr style="height:22pt">{cella("c13", "c1", "c2", k)}{cella("c16", "c15", "c14", v)}</tr>' for k, v in dati) + '</table>'
