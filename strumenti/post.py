@@ -43,19 +43,10 @@ s = s[:t2] + '<table data-unisci="0,1" ' + s[t2 + 7:]
 a = s.index('Osservazioni relative'); b = s.index('</table>', a)
 seg = s[a:b]; seg = re.sub(r'<tr(?:(?!<tr).)*?>Data:</span>.*?</tr>', '', seg, count=1, flags=re.S)
 s = s[:a] + seg + s[b:]
-# --- piè di pagina: nome del file con revisione e data dell'ultima revisione
-s = s.replace('29.04.01.Registro della manutenzione degli impianti antincendio_rev.17.0 del 02.01.2021', '{{nome_file}}')
-# --- dichiarazione finale: "emesso in data" = data dell'ultima revisione (il testo resta com'è)
-k = s.index('dichiara di aver elaborato ed emesso in data'); j = s.index('{{data_emissione}}', k)
-s = s[:j] + '{{data_revisione}}' + s[j + len('{{data_emissione}}'):]
-# --- copertina: numero di revisione nel riquadro "Revisione", la data a destra
-o = '<span class="c2">Revisione</span></p></td><td class="c22"><p class="c24"><span class="c25">{{revisione}}'
-if o not in s: raise SystemExit('revisione')
-s = s.replace(o, '<span class="c2">Revisione n. {{rev_n}}</span></p></td><td class="c22"><p class="c24"><span class="c25">{{data_revisione}}')
-# --- verbale: pagine totali del documento, allegati compresi
-o = ' pagine (allegati esclusi) viene'
-if o not in s: raise SystemExit('allegati')
-s = s.replace(o, ' pagine viene')
+# (nome file nel piè di pagina, revisione in copertina, data e pagine del verbale: già nel Word sorgente)
+# --- email della sede nel riquadro in fondo alla copertina (Varese o Messina)
+if s.count('varese@orientamento-group.com') != 1: raise SystemExit('email sede')
+s = s.replace('varese@orientamento-group.com', '{{email_sede}}')
 open(os.path.join(D, 'modello.html'), 'w').write(s)
 
 # il modello del rapportino si genera dal suo Word con d2h.py (vedi istruzioni in testa)
