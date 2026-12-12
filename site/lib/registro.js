@@ -221,6 +221,7 @@ p.toc .nn{display:inline-block}
     const rie = [n('conforme') + ' conformi', n('non conforme') + ' non conformi', n('sostituito') && n('sostituito') + ' sostituiti', n('rimosso') && n('rimosso') + ' rimossi'].filter(Boolean).join(', ');
     return {
       ragione_sociale: (x.intest && x.intest.ragione) || c.nome || '', intest_indirizzo: (x.intest && x.intest.via) || c.indirizzo || '', intest_cap_citta: (x.intest && x.intest.cap) || '',
+      numero: x.numero ? String(x.numero).padStart(2, '0') : '',
       cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '',
       riepilogo: rr.length + (rr.length === 1 ? ' presidio' : ' presidi') + ': ' + rie,
       righe: rr.map(r => { const cap = x.cap ? x.cap(r.pid) : ''; return {
