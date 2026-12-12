@@ -10,6 +10,8 @@
   const err = (e) => ({ code: /permission|policy|denied|violates/i.test(String(e && (e.message || e.code))) ? 'invalid_argument' : 'unavailable', message: String(e && e.message || e) });
 
   let ME = null; // profilo dell'utente collegato
+  // nominativo sempre nella forma Cognome Nome
+  const nomeP = p => [p && p.cognome, p && p.nome].filter(Boolean).join(' ').trim() || (p && p.email) || '';
   const cache = {}, subs = {}, ris = {};
   const freeze = (o) => o;
   const snapDoc = (id, d) => ({ id, exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } });
@@ -34,7 +36,7 @@
     }
     if (col === '_profili') {
       const r = await tutte(() => SB.from('profili').select('*'));
-      cache[col] = {}; r.forEach(p => { cache[col][p.id] = p; NOMI[p.id] = ((p.nome || '') + ' ' + (p.cognome || '')).trim() || p.email; });
+      cache[col] = {}; r.forEach(p => { cache[col][p.id] = p; NOMI[p.id] = nomeP(p); });
       return;
     }
     if (col === 'ruoli') { cache[col] = {}; return; }
@@ -136,7 +138,7 @@
     isOwner: async () => !!ME && ME.ruolo === 'admin',
     canEdit: async () => !!ME && (ME.ruolo === 'admin' || ME.ruolo === 'tecnico'),
     can: async () => true,
-    me: async () => ({ id: ME && ME.id, name: ME && (ME.nome || ME.email) }),
+    me: async () => ({ id: ME && ME.id, name: ME && nomeP(ME) }),
     profiles: async (ids) => { const o = {}; (ids || []).forEach(i => o[i] = { name: NOMI[i] || '' }); return o; },
   };
   const DL = {
@@ -163,7 +165,7 @@
     rimuovi: (id) => funzione({ azione: 'rimuovi', id }),
     anagrafica: async (id, dati) => { const { error } = await SB.from('profili').update(dati).eq('id', id); if (error) throw new Error(/column|schema cache/i.test(error.message) ? 'Manca l’aggiornamento del database (script 03_anagrafica.sql)' : 'Dati non salvati: ' + error.message); ricarica('_profili'); },
     esci: async () => { if (window.LOADER) LOADER.show('Uscita in corso…', { da: 30 }); await SB.auth.signOut(); if (window.LOADER) await LOADER.done('A presto!'); location.href = '/'; },
-    salvaNome: async (nome) => { const { error } = await SB.from('profili').update({ nome }).eq('id', ME.id); if (error) throw new Error('Nome non salvato'); ME.nome = nome; NOMI[ME.id] = nome; ricarica('utenti'); ricarica('_profili'); },
+    salvaNome: async (cognome, nome) => { const { error } = await SB.from('profili').update({ nome, cognome }).eq('id', ME.id); if (error) throw new Error('Nome non salvato'); ME.nome = nome; ME.cognome = cognome; NOMI[ME.id] = nomeP(ME); ricarica('utenti'); ricarica('_profili'); },
     password: async (pw) => { const { error } = await SB.auth.updateUser({ password: pw }); if (error) throw new Error(/different/i.test(error.message) ? 'La nuova password è uguale a quella attuale' : 'Password non cambiata: ' + error.message); },
   };
 

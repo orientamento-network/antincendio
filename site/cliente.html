@@ -193,7 +193,7 @@ function rapportino(i){const c=D.cliente,T=tipi(),rr=i.righe||[];
 /* ---------- navigazione ---------- */
 const iniz=t=>{const w=String(t||'?').replace(/@.*/,'').split(/[\s._-]+/).filter(Boolean);return ((w[0]||'?')[0]+(w.length>1?w[w.length-1][0]:'')).toUpperCase()};
 const inizMie=()=>ME.nome&&ME.cognome?(ME.nome[0]+ME.cognome[0]).toUpperCase():iniz(nomeMio());
-const nomeMio=()=>((ME.nome||'')+' '+(ME.cognome||'')).trim()||ME.email;
+const nomeMio=()=>((ME.cognome||'')+' '+(ME.nome||'')).trim()||ME.email;
 function accChip(){$('#chi').innerHTML=`<a class="acc${view==='account'?' on':''}" href="#account" title="Il mio account"><i>${esc(inizMie())}</i><span>${esc(nomeMio())}</span></a>`}
 function vAccount(){const c=D.cliente||{},row=(k,v)=>v?`<dt>${k}</dt><dd>${esc(v)}</dd>`:'';
  const nato=[ME.luogo,ME.nascita?it(ME.nascita):''].filter(Boolean).join(', il ');
