@@ -37,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=11').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=12').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -233,10 +233,10 @@ p.toc .nn{display:inline-block}
       ft.querySelectorAll('.f-page').forEach(e => e.textContent = p.n);
       ft.querySelectorAll('.f-numpages').forEach(e => e.textContent = tot);
     }
-    fogli.querySelectorAll('.f-pagine').forEach(e => e.textContent = senzaAll);
+    fogli.querySelectorAll('.f-pagine').forEach(e => e.textContent = tot);
     // il numero di pagine del verbale: segnaposto speciale
     const tw = d.createTreeWalker(fogli, NodeFilter.SHOW_TEXT);
-    while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('§PAGINE§')) tw.currentNode.nodeValue = tw.currentNode.nodeValue.replace('§PAGINE§', senzaAll);
+    while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('§PAGINE§')) tw.currentNode.nodeValue = tw.currentNode.nodeValue.replace('§PAGINE§', tot);
     src.remove(); d.getElementById('wait').remove();
     d.getElementById('stampa').onclick = () => w.print();
     d.getElementById('chiudi').onclick = () => w.close();
