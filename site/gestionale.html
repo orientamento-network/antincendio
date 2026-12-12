@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=10"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=11"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -600,7 +600,7 @@ function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),.
    for(const k of ['dl','resp','rspp','medico','rls'])v[k]=window.CF?CF.capName((v[k]||'').toLowerCase()):v[k];
    v.formazione=[];for(const k of ['addetti','addetti_ps'])v[k]=(v[k]||[]).map(o=>({...o,nome:window.CF?CF.capName((o.nome||'').toLowerCase()):o.nome}));
    const vec=c.registro||{};for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if(JSON.stringify(vec[k]??'')!==JSON.stringify(x))cambiato=true;reg[k]=x}}
-   if(id&&cambiato)reg.modificato=today();if(JSON.stringify(aRighe(vec.addetti,['nome','tel','qualifica','nomina','form']).map(o=>[o.nome,o.livello,o.form,o.esito]))!==JSON.stringify(reg.addetti.map(o=>[o.nome,o.livello,o.form,o.esito])))reg.formAgg=today();
+   if(id&&cambiato){reg.modificato=today();reg.revs=[...new Set([...(reg.revs||[]),today()])]}if(JSON.stringify(aRighe(vec.addetti,['nome','tel','qualifica','nomina','form']).map(o=>[o.nome,o.livello,o.form,o.esito]))!==JSON.stringify(reg.addetti.map(o=>[o.nome,o.livello,o.form,o.esito])))reg.formAgg=today();
    const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(!id)location.hash='#cliente-'+nid},
   id?{wide:true,del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{wide:true})}
 function rappDati(id){const i=S.interventi[id],g=regG(i.clienteId);return REGISTRO.datiRapportino(i,{cliente:S.clienti[i.clienteId]||{},intest:{ragione:g.ragione,via:g.sl_via,cap:g.sl_cap},T:tipi(),numLab,OPS,esiti:ESL,cap:pid=>S.presidi[pid]?.car?.cap||'',tecnico:nm(i.tecnico),numero:numRapp(id)})}
@@ -800,8 +800,12 @@ const righeTxt=s=>String(s||'').split('\n').map(x=>x.trim()).filter(Boolean).map
 const regG=cid=>{const c=S.clienti[cid]||{},r=c.registro||{},ind=c.indirizzo||'',k=ind.lastIndexOf(' - ');
  return {...r,ragione:c.nome||'',piva:c.piva||'',tel:c.tel||'',email:c.email||'',sl_via:k>0?ind.slice(0,k).trim():ind,sl_cap:k>0?ind.slice(k+3).trim():'',up:r.up||ind}};
 // prima emissione: quando il cliente è stato inserito; revisione: ultimo aggiornamento automatico (rapportino o dati cambiati), altrimenti "-"
-function regDate(cid){const c=S.clienti[cid]||{},r=c.registro||{},ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).map(i=>i.data).filter(Boolean).sort();
- const em=c.creato||ints[0]||today();const rev=[ints[ints.length-1],r.modificato].filter(d=>d&&d>em).sort().pop();return {em,rev}}
+// ogni giorno con un rapportino o con dati cambiati dopo la prima emissione è una revisione (n. 01, 02, …)
+function regDate(cid){const c=S.clienti[cid]||{},r=c.registro||{},ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).map(i=>(i.data||'').slice(0,10)).filter(Boolean).sort();
+ const em=(c.creato||ints[0]||today()).slice(0,10);const revs=[...new Set([...ints,...(r.revs||[]),r.modificato].filter(Boolean).map(d=>d.slice(0,10)).filter(d=>d>em))].sort();
+ const rev=revs[revs.length-1];return {em,rev,n:revs.length,ult:rev||em}}
+const regNum=n=>String(n).padStart(2,'0');
+const regNome=cid=>{const d=regDate(cid);return ('29.04.01.Registro della manutenzione degli impianti antincendio_'+cliN(cid)+'_rev'+regNum(d.n)+' del '+it(d.ult).replace(/\//g,'.')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()};
 const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'};
 function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
  const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
@@ -824,7 +828,7 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
  const nc=[];ints.forEach(i=>(i.righe||[]).filter(r=>r.esito==='non conforme').forEach(r=>nc.push(`${it(i.data)} – ${numTxt(r)} ${T[r.tipo]?.nome||''}${r.ubic?' ('+r.ubic+')':''}: ${r.note||'non conforme'}`)));
  const non_conformita=[...nc,...Array(Math.max(0,10-nc.length)).fill('')].map((testo,k)=>({n:k+1,testo}));
  return {ragione_sociale:g.ragione,sede_legale:sl,unita_produttiva:g.up||sl,intest_indirizzo:g.sl_via||'',intest_cap_citta:g.sl_cap||'',
-  data_emissione:it(regDate(cid).em),revisione:regDate(cid).rev?it(regDate(cid).rev):'-',codice_ateco:g.ateco||'',cf_piva:[...new Set([S.clienti[cid]?.cf,g.piva].filter(Boolean))].join(' / '),classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
+  data_emissione:it(regDate(cid).em),revisione:'n. '+regNum(regDate(cid).n),data_revisione:it(regDate(cid).ult),nome_file:regNome(cid),codice_ateco:g.ateco||'',cf_piva:[...new Set([S.clienti[cid]?.cf,g.piva].filter(Boolean))].join(' / '),classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
   unita_operativa:g.uo||g.ragione,attivita_uo:g.attivita||'',telefono:g.tel||'',email:g.email||'',
   datore_lavoro:dl,datore_lavoro_tel:g.dl_tel||'',responsabile_registro:g.resp||dl,
   rspp:g.rspp||'',rspp_tel:g.rspp_tel||'',rspp_indirizzo:g.rspp_via||'',rspp_cap:g.rspp_cap||'',rspp_citta:g.rspp_citta||'',
@@ -857,13 +861,12 @@ async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db')return;
  return regBusy[cid]}
 async function regApri(cid){const w=REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra del registro: consenti i popup per questo sito');
  try{if(window.SB&&(S.clienti[cid]?.registro||{}).pdf&&await DOCWORD.mostra(w,cid+'/registro.pdf',regNome(cid)))return;await REGISTRO.apri(w,regDati(cid),{titolo:regNome(cid),nota:'Registro antincendio · '+esc(cliN(cid))})}catch(e){try{w.close()}catch(_){}toast('Registro non disponibile: '+(e.message||e))}}
-const regNome=(cid)=>('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
 function regMancano(g){return [['dl','datore di lavoro'],['sl_via','sede legale'],['rspp','RSPP'],['addetti','addetti antincendio']].filter(([k])=>!g[k]||(Array.isArray(g[k])&&!g[k].length)).map(x=>x[1])}
 function showReg(cid){const g=regG(cid),mm=regMancano(g);
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Registro antincendio · ${esc(cliN(cid))}</h3>
  <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${regBusy[cid]?'Aggiornamento in corso…':CONVERTI&&g.pdf?`PDF aggiornato il ${esc(quando(g.pdf))}${g.pagine?` · ${esc(g.pagine)} pagine (allegati esclusi)`:''}`:g.agg?`Aggiornato il ${esc(quando(g.agg))}`:'Si aggiornerà al prossimo rapportino.'}</p>
  <p class="hint">Il registro si compone ogni volta con gli ultimi dati (anagrafica, presidi e tutti i rapportini) con la grafica dello studio. Si apre già impaginato: «Scarica PDF / Stampa» e scegli «Salva come PDF». Il cliente lo scarica allo stesso modo dalla sua area.</p>
- <p class="mut" style="margin:0 0 6px">Prima emissione: ${it(regDate(cid).em)} · Revisione: ${regDate(cid).rev?it(regDate(cid).rev):'-'}</p>${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati nella scheda azienda: ${esc(mm.join(', '))}.</p>`:''}
+ <p class="mut" style="margin:0 0 6px">Prima emissione: ${it(regDate(cid).em)} · Revisione n. ${regNum(regDate(cid).n)}${regDate(cid).rev?' del '+it(regDate(cid).rev):''}</p>${mm.length?`<p class="rlock" style="margin:8px 0">Mancano alcuni dati nella scheda azienda: ${esc(mm.join(', '))}.</p>`:''}
  <div class="acts"><button type="button" class="b2" id="rgDati">Scheda azienda</button><span class="sp"></span><button type="button" class="b3" id="rgX">Chiudi</button>${CONVERTI?`<button type="button" class="b2" id="rgU"${regBusy[cid]?' disabled':''}>Aggiorna ora</button>`:''}<button type="button" class="b" id="rgP">Apri il registro</button></div></div></div>`;
  $('#rgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
  $('#rgDati').onclick=()=>cliForm(cid);$('#rgP').onclick=()=>regApri(cid);if($('#rgU'))$('#rgU').onclick=()=>{$('#rgU').disabled=true;regStato(cid,'Aggiornamento in corso…');aggiornaRegistro(cid)}}

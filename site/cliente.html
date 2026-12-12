@@ -79,7 +79,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}.t th{text-align:left
 
 <script src="/lib/supabase.js"></script>
 <script src="/lib/sb.js"></script>
-<script src="/lib/registro.js?v=10"></script>
+<script src="/lib/registro.js?v=11"></script>
 <script src="/lib/docword.js?v=2"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?.textContent)||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
@@ -167,7 +167,7 @@ const docCss='body{font:12px/1.45 Arial,sans-serif;margin:24px;color:#111}h2{col
 async function scaricaRegistro(){const n=('Registro antincendio '+(D.cliente.nome||'')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
  const w=window.REGISTRO&&REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');
  try{if(await DOCWORD.mostra(w,ME.cliente_id+'/registro.pdf',n))return;const{data,error}=await SB.storage.from('registri').download(ME.cliente_id+'/dati.json');if(error||!data)throw new Error('nd');
-  await REGISTRO.apri(w,JSON.parse(await data.text()),{titolo:n,nota:'Registro antincendio · '+esc(D.cliente.nome||'')})}
+  const dj=JSON.parse(await data.text());await REGISTRO.apri(w,dj,{titolo:dj.nome_file||n,nota:'Registro antincendio · '+esc(D.cliente.nome||'')})}
  catch(e){try{w.close()}catch(_){}if(e.message==='nd')scarica(n+' '+it(today()).replace(/\//g,'-')+'.html',registro());else toast('Registro non disponibile, riprova tra poco')}}
 function scarica(nome,html){const b=new Blob([html],{type:'text/html'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=nome.replace(/[^\p{L}\p{N} ._-]/gu,'').trim();document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000)}
 function registro(){const c=D.cliente,T=tipi(),ps=attivi(),ints=D.interventi.slice().reverse();
