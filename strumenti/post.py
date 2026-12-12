@@ -21,16 +21,24 @@ t = t.replace('\x00H', data + head).replace('\x00R', riga).replace('\x00D', '')
 t = re.sub(r'<td( colspan="\d+")? class="(c\d+)">', lambda m: f'<td{m.group(1) or ""} class="{m.group(2)}" style="padding:2pt 3pt">', t)
 s = s[:a] + t + s[b:]
 if 'data-loop="controlli"' not in s: raise SystemExit('errore')
-# --- il riquadro "Sistema di gestione" dopo la copertina va in cima alla pagina 2
-doc_i = s.index('<template id="m-doc">')
-occ = [m.start() for m in re.finditer('Sistema di Gestione della Salute', s[doc_i:])]
-k = doc_i + occ[1]; t0 = s.rfind('<table', 0, k)
-s = s[:t0] + '<div class="pb"></div>' + s[t0:]
+# --- ogni sezione numerata (e la pagina 2) comincia su una pagina nuova con il suo riquadro "Sistema di gestione"
+doc_i = s.index('<template id="m-doc">'); fine = s.index('</template>', doc_i)
+occ = [doc_i + m.start() for m in re.finditer('Sistema di Gestione della Salute', s[doc_i:fine])][1:]
+for k in reversed(occ):
+    t0 = s.rfind('<table', 0, k)
+    if not s[:t0].endswith('<div class="pb"></div>'): s = s[:t0] + '<div class="pb"></div>' + s[t0:]
 # --- niente evidenziatore giallo (tabella 6.1)
 s = re.sub(r';?background:#(?:ff0|FFFF00|ffff00)\b', '', s)
 # --- Allegato III: spazio tra la scheda di un controllo e la successiva
 a = s.index('data-loop="controlli"'); t1 = s.index('<table class="wt" style="', a)
 s = s[:t1] + s[t1:].replace('<table class="wt" style="', '<table class="wt" style="margin-bottom:12pt;', 1)
+# --- schede degli addetti staccate tra loro
+for m in reversed([m.start() for m in re.finditer('data-loop="addetti_antincendio"', s)]):
+    t1 = s.find('<table class="wt" style="', m)
+    if t1 > 0 and t1 - m < 300: s = s[:t1] + s[t1:].replace('<table class="wt" style="', '<table class="wt" style="margin-bottom:12pt;', 1)
+# --- 5.3: numero e gruppo uniti sulle righe dello stesso gruppo
+m = s.index('data-loop="interventi"'); t2 = s.rfind('<table class="wt"', 0, m)
+s = s[:t2] + '<table data-unisci="0,1" ' + s[t2 + 7:]
 # --- Allegato VI: la data è già in ogni riga, via la riga "Data:" in fondo
 a = s.index('Osservazioni relative'); b = s.index('</table>', a)
 seg = s[a:b]; seg = re.sub(r'<tr(?:(?!<tr).)*?>Data:</span>.*?</tr>', '', seg, count=1, flags=re.S)

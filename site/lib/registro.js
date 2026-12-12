@@ -37,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=8').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=10').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -79,6 +79,14 @@ p.toc .nn{display:inline-block}
     const src = d.getElementById('src');
     src.appendChild(T('doc'));
     compila(src, dati);
+    // celle delle righe compilate: via i paragrafi vuoti in più (il testo resta centrato in verticale)
+    for (const td of src.querySelectorAll('tr.lr>td')) { const ps = [...td.children].filter(x => x.tagName === 'P'); if (ps.length > 1) ps.filter(p => !p.textContent.replace(/[\s\u200b]/g, '')).forEach(p => p.remove()) }
+    // tabelle con colonne da unire: le celle vuote si uniscono a quella piena sopra (es. numero e gruppo nel 5.3)
+    for (const t of src.querySelectorAll('table[data-unisci]')) {
+      const cols = t.dataset.unisci.split(',').map(Number).sort((a, b) => b - a), righe = [...t.rows].filter(r => r.classList.contains('lr'));
+      for (const c of cols) { let su = null; for (const r of righe) { const td = r.cells[c]; if (!td) { su = null; continue } if (!td.textContent.replace(/[\s\u200b]/g, '') && su) { su.rowSpan += 1; td.remove() } else su = td } }
+      for (const r of righe) for (const td of r.cells) td.style.verticalAlign = 'middle';
+    }
     // immagini caricate prima di misurare
     await immagini(src);
     const fogli = d.getElementById('fogli');
@@ -99,7 +107,7 @@ p.toc .nn{display:inline-block}
     }
     // margine di sicurezza (circa 6 mm): in stampa il browser va a capo in modo leggermente diverso dallo schermo
     const sta = () => { const l = cur.bd.lastElementChild; return !l || l.offsetTop + l.offsetHeight <= cur.bd.clientHeight - 22 };
-    const vuota = () => !cur.bd.firstChild;
+    const vuota = () => ![...cur.bd.children].some(x => x.textContent.replace(/[\s\u200b]/g, '') || x.querySelector('img,table'));
     const legato = el => el && el.dataset && (el.dataset.kn || el.dataset.toc || (el.tagName === 'P' && !el.querySelector('.nl') && /:\s*$/.test(el.textContent) && el.textContent.trim().length < 70));
     function sposta(node) {
       // porta il blocco sulla pagina successiva insieme ai titoli (e alle righe "Controllo:", "Sorveglianza:") che lo precedono
@@ -176,7 +184,7 @@ p.toc .nn{display:inline-block}
     nuova();
     for (const node of [...src.childNodes]) {
       if (node.nodeType !== 1) continue;
-      if (node.classList.contains('pb')) { if (!vuota()) nuova(); continue }
+      if (node.classList.contains('pb')) { if (!vuota()) nuova(); else cur.bd.innerHTML = ''; continue }
       if (node.classList.contains('sect')) { sect = 2; nuova(); continue }
       if (node.id === 'toc') {
         const voci = indice(node).children;
@@ -185,6 +193,8 @@ p.toc .nn{display:inline-block}
       }
       cur.bd.appendChild(node);
       if (sta()) continue;
+      // tabelle con celle unite (5.3): si spostano intere sulla pagina dopo, senza spezzare i gruppi
+      if (node.tagName === 'TABLE' && node.dataset.unisci && !vuota()) { node.remove(); sposta(node); if (sta()) continue; node.remove(); cur.bd.appendChild(node) }
       if (node.tagName === 'TABLE') { tabella(node); continue }
       if (node.tagName === 'P' && !node.textContent.replace(/[\s\u200b]/g, '') && !node.querySelector('img')) { node.remove(); continue }
       if (dividi(node)) continue;

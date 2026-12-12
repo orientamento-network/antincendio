@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=8"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=10"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -805,15 +805,16 @@ function regDate(cid){const c=S.clienti[cid]||{},r=c.registro||{},ints=Object.va
 const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'};
 function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
  const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
- const sl=[g.sl_via,g.sl_cap].filter(Boolean).join(', ');
+ const sl=[g.sl_via,g.sl_cap].filter(Boolean).join(' - ');
  const dl=g.dl||'',add=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({nome:o.nome||'',tel:o.tel||'',qualifica:o.qualifica||'',data_nomina:dataIt(o.nomina),data_formazione:dataIt(o.form)}));
  // 5.3 interventi previsti: solo per i gruppi di presidi presenti
  const GR={estintore:['Estintori portatili',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Revisione','Secondo UNI 9994-1',1],['Collaudo','Secondo UNI 9994-1',1]]],
   idrante:['Idranti e naspi',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Manutenzione','Annuale',1],['Prova a pressione tubazioni','Quinquennale',1]]],
   porta:['Porte tagliafuoco',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1]]],
   maniglione:['Maniglioni antipanico',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1]]]};
+ const tecReg=(()=>{const c=S.clienti[cid]||{};const t=c.tecnico||(ints.slice().reverse().find(i=>i.tecnico)||{}).tecnico;const x=t?nm(t):'';return x&&x!=='Tecnico'&&x!=='—'?x:''})();
  const interventi=[];let n=0;for(const k of CATORD){if(!GR[k]||!ps.some(p=>DEF[p.tipo]?.cat===k))continue;n++;
-  GR[k][1].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':GR[k][0],intervento:int,periodicita:per,incaricato:est?DITTA:(dl||'Datore di lavoro'),tipo:est?'E':'I'}))}
+  GR[k][1].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':GR[k][0],intervento:int,periodicita:per,incaricato:est?(tecReg?tecReg+' - '+DITTA:DITTA):(dl?dl+' - Datore di Lavoro':'Datore di Lavoro'),tipo:est?'E':'I'}))}
  const tec=[...new Set(ints.map(i=>nm(i.tecnico)).filter(x=>x&&x!=='Tecnico'&&x!=='—'))];
  const controlli=ints.filter(i=>(i.righe||[]).length).map(i=>({data:it(i.data),righe:(i.righe||[]).slice().sort(numSort).map(r=>{const t=T[r.tipo]||{},cap=S.presidi[r.pid]?.car?.cap||'';
   const fine=r.esito==='rimosso'||r.esito==='sostituito',due=!fine&&t.ctrl&&pd(i.data)?addM(pd(i.data),+t.ctrl,true):null;
