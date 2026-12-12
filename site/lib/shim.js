@@ -31,8 +31,8 @@
   }
   async function carica(col) {
     if (col === 'utenti') {
-      const r = await tutte(() => SB.from('profili').select('id,nome,email,ruolo,creato').in('ruolo', ['admin', 'tecnico']));
-      cache[col] = {}; r.forEach(p => { cache[col][p.id] = { dal: String(p.creato || '').slice(0, 10) }; NOMI[p.id] = p.nome || p.email; });
+      const r = await tutte(() => SB.from('profili').select('*').in('ruolo', ['admin', 'tecnico']));
+      cache[col] = {}; r.forEach(p => { cache[col][p.id] = { dal: String(p.creato || '').slice(0, 10) }; NOMI[p.id] = nomeP(p); });
       return;
     }
     if (col === '_profili') {
@@ -175,7 +175,7 @@
     ME = await mioProfilo();
     if (!ME || !(ME.ruolo === 'admin' || ME.ruolo === 'tecnico')) { location.replace(paginaPer(ME)); return false; }
     SB.from('profili').update({ ultimo_accesso: new Date().toISOString() }).eq('id', ME.id).then(() => {});
-    NOMI[ME.id] = ME.nome || ME.email;
+    NOMI[ME.id] = nomeP(ME);
     SB.auth.onAuthStateChange((ev) => { if (ev === 'SIGNED_OUT') location.href = '/'; });
     return true;
   })();

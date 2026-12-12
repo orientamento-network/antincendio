@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=13"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=13"></script><script src="/lib/docword.js?v=2"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js?v=2"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -919,19 +919,21 @@ function demo(){const T=pd(today()),back=m=>fd(new Date(T.getFullYear(),T.getMon
    addetti_ps:[{nome:'Famularo Luca',tel:'346 2211009'}]}}];
  DREG.forEach((x,ci)=>{const c=out.clienti['demo-c'+ci];if(!c)return;const{reg,...base}=x;Object.assign(c,base,{registro:{...reg,up:''}})});
  out.interventi['demo-r0']={data:back(5),clienteId:'demo-c0',tecnico:tec,tipo:TIPI_INT[0],firm:'Lo Presti',note:'',creato:'',righe:[{pid:'demo-p0-0',num:'1',tipo:'est_polvere',matricola:'',ubic:'Ingresso',esito:'conforme',ops:['ctrl'],note:''},{pid:'demo-p0-1',num:'2',tipo:'est_polvere',matricola:'',ubic:'Corridoio piano terra',esito:'non conforme',ops:['ctrl'],note:'Manometro in zona rossa'}],demo:true};
- const AR=[['EST-P6','Estintore a polvere 6 kg 34A 233BC','Estintori nuovi','pz',10,24,[[-3,'uscita',6,'Installazione presso cliente','demo-c1'],[-1,'entrata',12,'Acquisto da fornitore',''],[0,'uscita',4,'Installazione presso cliente','demo-c0']]],
-  ['EST-C5','Estintore CO₂ 5 kg 113B','Estintori nuovi','pz',4,6,[[-2,'uscita',3,'Installazione presso cliente','demo-c3']]],
-  ['POL-ABC','Polvere ABC 40% (sacco 25 kg)','Agenti estinguenti','pz',3,8,[[-1,'uscita',2,'Uso in manutenzione','']]],
-  ['CART-M','Cartellino di manutenzione','Ricambi e componenti','pz',200,500,[[-2,'uscita',180,'Uso in manutenzione',''],[-1,'uscita',150,'Uso in manutenzione','']]],
-  ['MAN-EST','Manometro per estintore','Ricambi e componenti','pz',20,30,[[-1,'uscita',14,'Uso in manutenzione','']]],
-  ['SPI-SIG','Spina di sicurezza con sigillo','Ricambi e componenti','pz',100,300,[[-1,'uscita',60,'Uso in manutenzione','']]],
-  ['MAN-45','Manichetta UNI 45 da 20 m','Manichette e idranti','pz',3,5,[[-2,'uscita',3,'Installazione presso cliente','demo-c2']]],
-  ['SEG-EST','Cartello «Estintore» 20×30 cm','Segnaletica','pz',20,40,[]]];
- AR.forEach(([codice,nome,cat,um,min,ini,mv],i)=>{const aid='demo-art'+i;out.articoli[aid]={codice,nome,cat,um,fornitoreId:i<3?'demo-f0':'demo-f1',note:'',demo:true};
+ // articoli di magazzino presi dal catalogo di base: [id catalogo, giacenza iniziale, movimenti]
+ const AR=[['base-004',24,[[-3,'uscita',6,'Installazione presso cliente','demo-c1'],[-1,'entrata',12,'Acquisto da fornitore',''],[0,'uscita',4,'Installazione presso cliente','demo-c0']]],
+  ['base-010',6,[[-2,'uscita',3,'Installazione presso cliente','demo-c3']]],
+  ['base-046',200,[[-1,'uscita',50,'Uso in manutenzione','']]],
+  ['base-040',500,[[-2,'uscita',180,'Uso in manutenzione',''],[-1,'uscita',150,'Uso in manutenzione','']]],
+  ['base-038',30,[[-1,'uscita',14,'Uso in manutenzione','']]],
+  ['base-039',300,[[-1,'uscita',60,'Uso in manutenzione','']]],
+  ['base-021',5,[[-2,'uscita',3,'Installazione presso cliente','demo-c2']]],
+  ['base-050',40,[]]];
+ out.catalogo={};CAT_BASE.forEach(([id,cat,codice,nome,um])=>out.catalogo[id]={cat,codice,nome,um,creato:today()});
+ AR.forEach(([kid,ini,mv],i)=>{const aid='demo-art'+i,[,cat,codice,nome,um]=CAT_BASE.find(x=>x[0]===kid);out.articoli[aid]={codice,nome,cat,um,catId:kid,fornitoreId:i<3?'demo-f0':'demo-f1',note:'',demo:true};
   out.movimenti['demo-mv'+i+'-0']={articoloId:aid,tipo:'iniziale',qta:ini,delta:ini,data:back(4),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:tec,creato:'',demo:true};
   mv.forEach(([m,tp,q,c,cl],j)=>{out.movimenti['demo-mv'+i+'-'+(j+1)]={articoloId:aid,tipo:tp,qta:q,delta:tp==='uscita'?-q:q,data:m===0?today():back(-m).slice(0,8)+pad(Math.min(28,3+j*7)),causale:c,clienteId:cl,rif:tp==='entrata'?'DDT 1'+i+j:'',note:'',utente:tec,creato:'',demo:true}})});
  return out}
-async function demoLoad(){const d=demo();toast('Caricamento dati di esempio…');for(const col of ['marche','clienti','presidi','agenda','interventi','fornitori','articoli','movimenti'])for(const [id,v] of Object.entries(d[col]))await put(col,id,v).catch(()=>{});toast('Dati di esempio caricati')}
+async function demoLoad(){const d=demo();toast('Caricamento dati di esempio…');for(const [id,v] of Object.entries(d.catalogo))if(!S.catalogo[id])await put('catalogo',id,v).catch(()=>{});for(const col of ['marche','clienti','presidi','agenda','interventi','fornitori','articoli','movimenti'])for(const [id,v] of Object.entries(d[col]))await put(col,id,v).catch(()=>{});toast('Dati di esempio caricati')}
 async function demoDel(){if(!await ask('Eliminare tutti i dati di esempio? I tuoi dati reali non vengono toccati.'))return;for(const col of ['interventi','agenda','presidi','clienti','movimenti','articoli','fornitori','marche'])for(const [id,v] of Object.entries(S[col]))if(v.demo||String(v.clienteId||'').startsWith('demo-'))await del(col,id).catch(()=>{});toast('Dati di esempio eliminati')}
 
 const cliDal=id=>{const c=S.clienti[id];if(c?.creato)return c.creato;let m='';for(const i of Object.values(S.interventi))if(i.clienteId===id&&(!m||i.data<m))m=i.data;return m};
@@ -1112,9 +1114,20 @@ function giac(){const g={};for(const m of Object.values(S.movimenti))g[m.articol
 const fornN=a=>(a.fornitoreId&&S.fornitori[a.fornitoreId]?.nome)||a.forn||'';
 const fornOpts=()=>[['','— nessuno —'],...Object.entries(S.fornitori).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,f])=>[i,f.nome])];
 const mvChip=m=>m.delta>0?`<span class="nw" style="color:var(--ok);font-weight:700">+${fq(m.delta)}</span>`:m.delta<0?`<span class="nw" style="color:var(--sc);font-weight:700">−${fq(-m.delta)}</span>`:'<span class="mut">0</span>';
-function vMagazzino(){const g=giac(),arts=Object.entries(S.articoli).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
+// aggiorna i dati del magazzino: ogni articolo è collegato al suo articolo del catalogo e ne prende codice, nome, categoria e unità.
+// Gli articoli inseriti a mano prima vengono abbinati al catalogo per codice o nome; se non c'è, vengono aggiunti al catalogo.
+let magSyncOk=false,magSyncing=false;
+async function magSync(){if(magSyncOk||magSyncing||!uff()||!Object.keys(S.articoli).length)return;magSyncing=true;let n=0;
+ const norm=x=>(x||'').toLowerCase().replace(/[^a-z0-9à-ü]/g,'');
+ try{for(const [aid,a] of Object.entries(S.articoli)){let kid=a.catId&&S.catalogo[a.catId]?a.catId:'';
+   if(!kid){const lk=catLinked();const m=Object.entries(S.catalogo).find(([i,x])=>!lk[i]&&((a.codice&&norm(x.codice)===norm(a.codice))||norm(x.nome)===norm(a.nome)));
+    if(m)kid=m[0];else{kid=uid();await put('catalogo',kid,{cat:catOf(a),codice:a.codice||'',nome:a.nome||'',um:a.um||'pz',creato:today()});S.catalogo[kid]={cat:catOf(a),codice:a.codice||'',nome:a.nome||'',um:a.um||'pz'}}}
+   const x=S.catalogo[kid],d={...a,catId:kid,nome:x.nome,codice:x.codice||'',cat:x.cat,um:x.um||'pz'};
+   if(['catId','nome','codice','cat','um'].some(k=>(a[k]||'')!==(d[k]||''))){await put('articoli',aid,d);S.articoli[aid]=d;n++}}
+  magSyncOk=true;if(n)toast(n+(n===1?' articolo del magazzino allineato':' articoli del magazzino allineati')+' al catalogo')}catch(e){}magSyncing=false}
+function vMagazzino(){setTimeout(magSync,0);const g=giac(),arts=Object.entries(S.articoli).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
  if(magView==='cat')return vCatalogo();
- if(!arts.length)return `<div class="head"><h1>Magazzino</h1></div><div class="card empty"><h3 style="color:var(--ink)">Nessun articolo in magazzino</h3><p>Registra gli articoli che hai con la loro giacenza iniziale; da lì in poi basta segnare entrate e uscite.</p>${uff()?'<div class="btns" style="justify-content:center"><button class="b" data-a="art-bulk">Inserimento multiplo</button><button class="b2" data-a="art-new">Nuovo articolo</button></div>':''}<div class="btns" style="justify-content:center"><button class="b2" data-a="mag-view" data-id="cat">Catalogo</button></div></div>`;
+ if(!arts.length)return `<div class="head"><h1>Magazzino</h1></div><div class="card empty"><h3 style="color:var(--ink)">Nessun articolo in magazzino</h3><p>Prendi dal catalogo gli articoli che hai, con la loro giacenza iniziale; da lì in poi basta segnare entrate e uscite.</p>${uff()?'<div class="btns" style="justify-content:center"><button class="b" data-a="art-bulk">Inserimento multiplo</button><button class="b2" data-a="art-new">Nuovo articolo</button></div>':''}<div class="btns" style="justify-content:center"><button class="b2" data-a="mag-view" data-id="cat">Catalogo</button></div></div>`;
  const cats=CATM.filter(c=>arts.some(([,a])=>catOf(a)===c));
  const list=arts.filter(([id,a])=>(fMag==='tutti'||catOf(a)===fMag)&&(!qm||((a.codice||'')+' '+a.nome+' '+fornN(a)).toLowerCase().includes(qm.toLowerCase())));
  const last={};Object.values(S.movimenti).forEach(m=>{if(!last[m.articoloId]||m.data>last[m.articoloId])last[m.articoloId]=m.data});
@@ -1142,9 +1155,9 @@ function catForm(id){const x=id?S.catalogo[id]:{cat:fCatK!=='tutti'?fCatK:CATM[0
    if(dup&&!await ask(`Nel catalogo c’è già «${catLab(dup[1])}». Salvare comunque?`,'Salva'))return false;
    await put('catalogo',id||uid(),{...(id?x:{creato:today()}),cat:v.cat,nome,codice:cod,um:v.um||'pz'});
    // tiene allineato l'articolo di magazzino collegato
-   if(id){const aid=catLinked()[id];if(aid){const a=S.articoli[aid];await put('articoli',aid,{...a,nome,codice:cod,cat:v.cat})}}
+   if(id){const aid=catLinked()[id];if(aid){const a=S.articoli[aid];await put('articoli',aid,{...a,nome,codice:cod,cat:v.cat,um:v.um||'pz'})}}
    toast(id?'Catalogo aggiornato':'Aggiunto al catalogo');if(!id&&fCatK!=='tutti'&&fCatK!==v.cat){fCatK=v.cat;render()}},
-  id?{del:async()=>{await del('catalogo',id)},delMsg:'Togliere l’articolo dal catalogo? Se è già in magazzino, la sua giacenza e i movimenti restano.'}:{})}
+  id?{del:async()=>{if(catLinked()[id])return toast('L’articolo è in magazzino: eliminalo prima dal magazzino');await del('catalogo',id)},delMsg:'Togliere l’articolo dal catalogo?'}:{})}
 function catBulk(){form('Inserimento multiplo nel catalogo',[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),req:1},
   {k:'righe',l:'Un articolo per riga: codice ; denominazione (puoi incollare due colonne da Excel)',t:'textarea',rows:10,req:1,ph:'EP6-34A ; Estintore a polvere 6 kg 34A 233BC\nCO2-5 ; Estintore a CO₂ 5 kg 113B'}],{cat:fCatK!=='tutti'?fCatK:CATM[0]},
   async v=>{const ex=new Set(Object.values(S.catalogo).flatMap(y=>[(y.codice||'').toLowerCase(),(y.nome||'').toLowerCase()]).filter(Boolean));let ok=0,salt=0;
@@ -1154,11 +1167,12 @@ function catBulk(){form('Inserimento multiplo nel catalogo',[{k:'cat',l:'Categor
     await put('catalogo',uid(),{cat:v.cat,nome,codice,um:'pz',creato:today()});ex.add(nome.toLowerCase());if(codice)ex.add(codice.toLowerCase());ok++}
    fCatK=v.cat;toast(`${ok} ${ok===1?'articolo aggiunto':'articoli aggiunti'} al catalogo${salt?` · ${salt} già presenti o vuoti, saltati`:''}`)},{ok:'Aggiungi',wide:true})}
 // elenco "Articolo" dei movimenti: per macro categoria; in entrata propone anche il catalogo
-function mvOpts(cat,tipo,cur){const lk=catLinked(),arts=Object.entries(S.articoli).filter(([,a])=>!cat||catOf(a)===cat).sort(catSort);
- const kat=tipo==='entrata'?Object.entries(S.catalogo).filter(([id,x])=>!lk[id]&&(!cat||x.cat===cat)).sort(catSort):[];
- const o=(v,t)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
- if(!arts.length&&!kat.length)return o('',tipo==='entrata'?'Nessun articolo in questa categoria: aggiungilo al catalogo':'Nessun articolo in magazzino per questa categoria');
- return o('','— scegli l’articolo —')+(arts.length?`<optgroup label="In magazzino">${arts.map(([i,a])=>o(i,catLab(a))).join('')}</optgroup>`:'')+(kat.length?`<optgroup label="Dal catalogo (prima entrata)">${kat.map(([i,x])=>o('k:'+i,catLab(x))).join('')}</optgroup>`:'')}
+function mvOpts(cat,tipo,cur){const lk=catLinked(),o=(v,t)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
+ // tutto passa dal catalogo: in entrata ogni articolo del catalogo (se non è ancora in magazzino lo aggiunge), in uscita solo quelli in magazzino
+ const kat=Object.entries(S.catalogo).filter(([id,x])=>(!cat||x.cat===cat)&&(tipo==='entrata'||lk[id])).sort((a,b)=>CATM.indexOf(a[1].cat)-CATM.indexOf(b[1].cat)||catSort(a,b));
+ if(!kat.length)return o('',tipo==='entrata'?'Nessun articolo nel catalogo per questa categoria':'Nessun articolo in magazzino per questa categoria');
+ const grp={};kat.forEach(e=>(grp[e[1].cat]=grp[e[1].cat]||[]).push(e));
+ return o('','— scegli dal catalogo —')+Object.entries(grp).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(([i,x])=>o(lk[i]||'k:'+i,catLab(x)+(lk[i]?'':' · non ancora in magazzino'))).join('')}</optgroup>`).join('')}
 function movTable(rows,showArt,bal){return `<table class="t stack"><thead><tr><th>Data</th>${showArt?'<th>Articolo</th>':''}<th>Movimento</th><th class="num">Quantità</th>${bal?'<th class="num">Giacenza</th>':''}<th>Dettagli</th>${uff()?'<th></th>':''}</tr></thead><tbody>${rows.map(([id,m])=>`<tr><td class="nw">${it(m.data)}</td>${showArt?`<td>${esc(S.articoli[m.articoloId]?.nome||'')}</td>`:''}<td>${esc(MVT[m.tipo]||m.tipo)}<small>${esc(m.causale||'')}</small></td><td class="num">${mvChip(m)}</td>${bal?`<td class="num">${fq(bal[id])}</td>`:''}<td>${esc([m.clienteId&&cliN(m.clienteId),m.rif,m.note].filter(Boolean).join(' · '))}<small>${esc(nm(m.utente))}</small></td>${uff()?`<td><button class="b3" data-a="mv-del" data-id="${id}" aria-label="Elimina movimento">Elimina</button></td>`:''}</tr>`).join('')}</tbody></table>`}
 function artDetail(id){const a=S.articoli[id];if(!a)return;const ms=Object.entries(S.movimenti).filter(([,m])=>m.articoloId===id).sort((x,y)=>x[1].data.localeCompare(y[1].data)||(x[1].creato||'').localeCompare(y[1].creato||''));
  let r=0;const bal={};ms.forEach(([mid,m])=>{r+=+m.delta||0;bal[mid]=r});
@@ -1167,20 +1181,22 @@ function artDetail(id){const a=S.articoli[id];if(!a)return;const ms=Object.entri
  <div class="scroll" style="width:100%">${ms.length?movTable(ms.slice().reverse(),false,bal):'<p class="empty">Nessun movimento.</p>'}</div></div></div>`;
  $('#aX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()}}
 function artForm(id){const a=id?{...S.articoli[id],cat:catOf(S.articoli[id])}:{cat:fMag!=='tutti'?fMag:CATM[0],um:'pz'};
- const f=[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),half:1},{k:'catId',l:'Dal catalogo',t:'select',opts:[['','']],half:1},{k:'nome',l:'Articolo',req:1,ph:'es. Estintore a polvere 6 kg 34A 233BC'},{k:'codice',l:'Codice',half:1},
-  {k:'um',l:'Unità di misura',t:'select',opts:UM,half:1},{k:'fornitoreId',l:'Fornitore',t:'select',opts:fornOpts(),half:1},{k:'note',l:'Note',t:'textarea',rows:2}];
- if(!id)f.splice(5,0,{k:'ini',l:'Giacenza iniziale',t:'number',step:'any',half:1});
- form(id?'Modifica articolo':'Nuovo articolo',f,a,async v=>{const nid=id||uid();const d={...a,nome:v.nome,codice:v.codice,cat:v.cat,catId:v.catId||'',um:v.um,fornitoreId:v.fornitoreId,note:v.note};delete d.ini;delete d.min;delete d.forn;
+ if(!Object.keys(S.catalogo).length)return toast('Il catalogo è vuoto: aggiungi prima gli articoli al catalogo');
+ const f=[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c])},{k:'catId',l:'Articolo del catalogo',t:'select',opts:[['','']],req:1},
+  {k:'fornitoreId',l:'Fornitore',t:'select',opts:fornOpts(),half:1},{k:'note',l:'Note',t:'textarea',rows:2}];
+ if(!id)f.splice(3,0,{k:'ini',l:'Giacenza iniziale',t:'number',step:'any',half:1});
+ form(id?'Modifica articolo':'Nuovo articolo in magazzino',f,a,async v=>{const x=S.catalogo[v.catId];if(!x)return toast('Scegli l’articolo dal catalogo');
+  const gia=catLinked()[v.catId];if(gia&&gia!==id)return toast('Questo articolo è già in magazzino');
+  const nid=id||uid();const d={...a,nome:x.nome,codice:x.codice||'',cat:x.cat,catId:v.catId,um:x.um||'pz',fornitoreId:v.fornitoreId,note:v.note};delete d.ini;delete d.min;delete d.forn;
   await put('articoli',nid,d);const ini=pq(v.ini);
   if(!id&&ini>0)await put('movimenti',uid(),{articoloId:nid,tipo:'iniziale',qta:ini,delta:ini,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});
   toast('Articolo salvato')},
-  id?{del:async()=>{for(const [mid,m] of Object.entries(S.movimenti))if(m.articoloId===id)await del('movimenti',mid).catch(()=>{});await del('articoli',id)},delMsg:'Eliminare l’articolo e tutti i suoi movimenti?'}:{});
+  id?{del:async()=>{for(const [mid,m] of Object.entries(S.movimenti))if(m.articoloId===id)await del('movimenti',mid).catch(()=>{});await del('articoli',id)},delMsg:'Eliminare l’articolo dal magazzino con tutti i suoi movimenti? Nel catalogo resta.'}:{pre:'<p class="hint">Gli articoli si prendono dal catalogo. Se manca, aggiungilo prima al catalogo.</p>'});
  const mc=$('#f_cat'),ks=$('#f_catId'),lk=catLinked();
  const fill=()=>{const its=Object.entries(S.catalogo).filter(([i,x])=>x.cat===mc.value&&(!lk[i]||lk[i]===id)).sort(catSort);
-  ks.innerHTML=`<option value="">${its.length?'— scrivi a mano o scegli —':'Nessun articolo libero in catalogo'}</option>`+its.map(([i,x])=>`<option value="${esc(i)}"${i===(a.catId||'')?' selected':''}>${esc(catLab(x))}</option>`).join('')};fill();
- mc.addEventListener('change',fill);
- ks.addEventListener('change',()=>{const x=S.catalogo[ks.value];if(!x)return;$('#f_nome').value=x.nome;$('#f_codice').value=x.codice||'';if($('#f_um'))$('#f_um').value=x.um||'pz'})}
-function mvForm(aid,tipo){if(!Object.keys(S.articoli).length&&!Object.keys(S.catalogo).length)return toast('Aggiungi prima gli articoli al catalogo');
+  ks.innerHTML=`<option value="">${its.length?'— scegli dal catalogo —':'Nessun articolo del catalogo da aggiungere in questa categoria'}</option>`+its.map(([i,x])=>`<option value="${esc(i)}"${i===(a.catId||'')?' selected':''}>${esc(catLab(x))} (${esc(x.um||'pz')})</option>`).join('')};fill();
+ mc.addEventListener('change',fill)}
+function mvForm(aid,tipo){if(!Object.keys(S.catalogo).length)return toast('Aggiungi prima gli articoli al catalogo');
  const cat0=aid?(aid.startsWith('k:')?S.catalogo[aid.slice(2)]?.cat:catOf(S.articoli[aid])):(fMag!=='tutti'&&magView==='giac'?fMag:fCatK!=='tutti'&&magView==='cat'?fCatK:'');
  const ql=t=>t==='rettifica'?'Quantità contata a magazzino':'Quantità';
  form(MVT[tipo]||'Movimento',[{k:'mcat',l:'Categoria',t:'select',opts:[['','Tutte le categorie'],...CATM.map(c=>[c,c])],half:1},{k:'articoloId',l:'Articolo',t:'select',opts:[['','']],req:1},
@@ -1202,34 +1218,28 @@ function mvForm(aid,tipo){if(!Object.keys(S.articoli).length&&!Object.keys(S.cat
  const fill=()=>{as.innerHTML=mvOpts(mc.value,s.value,as.value||aid||'')};fill();
  mc.addEventListener('change',()=>{as.value='';fill()});
  s.addEventListener('change',()=>{fill();lab.innerHTML=esc(ql(s.value))+'&nbsp;*';c.value=s.value==='entrata'?'Acquisto da fornitore':s.value==='uscita'?'Uso in manutenzione':'Conteggio inventario'})}
-function bulkForm(){let n=0;const COLS=['Codice','Articolo','Categoria','Unità','Giacenza iniziale','Fornitore'],FO=fornOpts();
- const fornG=v=>{v=(v||'').toLowerCase().trim();if(!v)return'';const f=FO.find(([i,n])=>i&&n.toLowerCase()===v)||FO.find(([i,n])=>i&&(n.toLowerCase().includes(v)||v.includes(n.toLowerCase())));return f?f[0]:''};
- const catG=(v,nome)=>{v=(v||'').toLowerCase().trim();if(!v)return nome?catG(nome):'Altro';const ex=CATM.find(c=>c.toLowerCase()===v);if(ex)return ex;
-  if(/estint/.test(v))return'Estintori';if(/ricamb|compon|valvol|manometr|spin|cartellin/.test(v))return'Ricambi e componenti';if(/polver|agent|schium|estinguent|co2/.test(v))return'Agenti estinguenti';if(/manichett|idrant|naspo|lancia/.test(v))return'Idranti e manichette';if(/porta|manigl|chiudiport/.test(v))return'Porte e maniglioni';if(/segnal|cartell/.test(v))return'Segnaletica';return'Altro'};
- const umG=v=>{v=(v||'').toLowerCase().trim();if(/^kg|chil/.test(v))return'kg';if(/^l$|^lt|litr/.test(v))return'l';if(/^m$|^mt|metr/.test(v))return'm';if(/conf|scat|pacc/.test(v))return'conf';return'pz'};
- const rowH=i=>`<tr>${COLS.map((c,j)=>`<td>${j===2?`<select class="in" data-r="${i}" data-c="${j}" aria-label="${c} riga ${i+1}">${CATM.map(x=>`<option>${esc(x)}</option>`).join('')}</select>`:j===3?`<select class="in" data-r="${i}" data-c="${j}" aria-label="${c} riga ${i+1}">${UM.map(([a])=>`<option value="${a}">${a}</option>`).join('')}</select>`:j===5?`<select class="in" data-r="${i}" data-c="${j}" aria-label="${c} riga ${i+1}">${FO.map(([a,b])=>`<option value="${esc(a)}">${esc(b)}</option>`).join('')}</select>`:`<input class="in" data-r="${i}" data-c="${j}" aria-label="${c} riga ${i+1}"${j===4?' inputmode="decimal" style="text-align:right"':''}>`}</td>`).join('')}</tr>`;
- const add=k=>{let h='';for(let x=0;x<k;x++)h+=rowH(n++);$('#bk tbody').insertAdjacentHTML('beforeend',h)};
- $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg wide" role="dialog" aria-modal="true"><h3>Inserimento multiplo di articoli</h3>
- <p class="hint">Scrivi direttamente nella tabella, oppure copia le righe da Excel e incollale nella prima cella: la tabella si riempie da sola. Colonne nell’ordine: <b>Codice · Articolo · Categoria · Unità · Giacenza iniziale · Fornitore</b>. Il fornitore va scelto tra quelli dell’anagrafica in Impostazioni: se incolli il nome, viene abbinato in automatico. Le righe senza nome articolo vengono ignorate; quelle con codice o nome già presenti in magazzino vengono saltate.</p>
- <div class="scroll" style="width:100%;max-height:58vh;overflow-y:auto"><table class="t" id="bk" style="min-width:980px"><thead><tr>${COLS.map((c,j)=>`<th style="${['width:10%','width:28%','width:19%','width:8%','width:11%',''][j]}">${c}</th>`).join('')}</tr></thead><tbody></tbody></table></div>
- <div class="acts"><button class="b2" id="bkM">+ 10 righe</button><span class="mut" id="bkC" style="align-self:center"></span><span class="sp"></span><button class="b2" id="bkX">Annulla</button><button class="b" id="bkS">Inserisci articoli</button></div></div></div>`;
- add(10);$('#bk input').focus();
- const count=()=>{const k=[...document.querySelectorAll('#bk input[data-c="1"]')].filter(i=>i.value.trim()).length;$('#bkC').textContent=k?k+(k===1?' articolo compilato':' articoli compilati'):''};
- $('#bkM').onclick=()=>add(10);$('#bkX').onclick=close;$('#bk').addEventListener('input',count);
- $('#bk').addEventListener('paste',e=>{const t=e.target;if(!t.dataset||t.dataset.r==null)return;const txt=(e.clipboardData||window.clipboardData).getData('text');if(!/[\t\n]/.test(txt.trim()))return;e.preventDefault();
-  let lines=txt.replace(/\r/g,'').split('\n').filter(l=>l.trim());if(lines.length&&/articolo|codice|descrizione/i.test(lines[0]))lines.shift();
-  const r0=+t.dataset.r,c0=+t.dataset.c;if(r0+lines.length>n)add(r0+lines.length-n);
-  let miss=0;lines.forEach((l,i)=>l.split('\t').forEach((v,j)=>{const c=c0+j;if(c>5)return;const el=document.querySelector(`#bk [data-r="${r0+i}"][data-c="${c}"]`);if(!el)return;v=v.trim();if(c===5){const f=fornG(v);if(v&&!f)miss++;el.value=f;return}el.value=c===2?catG(v,(l.split('\t')[1-c0]||'').trim()):c===3?umG(v):v}));count();toast(lines.length+' righe incollate'+(miss?` · ${miss} fornitori non trovati in anagrafica`:''))});
- $('#bkS').onclick=async()=>{const rows=[];for(let i=0;i<n;i++){const g=c=>document.querySelector(`#bk [data-r="${i}"][data-c="${c}"]`).value.trim();if(g(1))rows.push({codice:g(0),nome:g(1),cat:g(2),um:g(3),ini:pq(g(4)),fornitoreId:g(5),riga:i+1})}
-  if(!rows.length)return toast('Compila almeno un articolo');
-  const bad=rows.filter(r=>!isNaN(r.ini)&&r.ini<0);if(bad.length)return toast('Controlla i numeri alla riga '+bad[0].riga);
-  const kc=new Set(Object.values(S.articoli).map(a=>(a.codice||'').toLowerCase()).filter(Boolean)),kn=new Set(Object.values(S.articoli).map(a=>(a.nome||'').toLowerCase()));
-  const b=$('#bkS');b.disabled=true;let ok=0,skip=0;
-  for(const r of rows){const c=r.codice.toLowerCase(),nn=r.nome.toLowerCase();if((c&&kc.has(c))||kn.has(nn)){skip++;continue}if(c)kc.add(c);kn.add(nn);
-   b.textContent=`Inserimento ${ok+1} di ${rows.length-skip}…`;const id=uid();
-   try{await put('articoli',id,{codice:r.codice,nome:r.nome,cat:r.cat,um:r.um,fornitoreId:r.fornitoreId,note:''});
-    if(r.ini>0)await put('movimenti',uid(),{articoloId:id,tipo:'iniziale',qta:r.ini,delta:r.ini,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});ok++}catch(_){break}}
-  close();toast(ok+(ok===1?' articolo inserito':' articoli inseriti')+(skip?`, ${skip} saltati perché già presenti`:''))}}
+// inserimento multiplo: si scelgono gli articoli del catalogo non ancora in magazzino e si indica la giacenza iniziale
+function bulkForm(){const lk=catLinked(),FO=fornOpts();let fc=fMag!=='tutti'?fMag:'';
+ const its=()=>Object.entries(S.catalogo).filter(([i,x])=>!lk[i]&&(!fc||x.cat===fc)).sort((a,b)=>CATM.indexOf(a[1].cat)-CATM.indexOf(b[1].cat)||catSort(a,b));
+ if(!Object.keys(S.catalogo).length)return toast('Il catalogo è vuoto: aggiungi prima gli articoli al catalogo');
+ const val={};const rows=()=>{const l=its();return l.length?l.map(([i,x])=>`<tr><td class="nw">${esc(x.codice||'—')}</td><td><b>${esc(x.nome)}</b><small>${esc(x.cat)}</small></td><td><input class="in" data-k="${esc(i)}" data-c="q" inputmode="decimal" style="width:90px;text-align:right" value="${esc(val[i]?.q||'')}" aria-label="Giacenza iniziale ${esc(x.nome)}"> <span class="mut">${esc(x.um||'pz')}</span></td><td><select class="in" data-k="${esc(i)}" data-c="f" aria-label="Fornitore ${esc(x.nome)}">${FO.map(([a,b])=>`<option value="${esc(a)}"${(val[i]?.f||'')===a?' selected':''}>${esc(b)}</option>`).join('')}</select></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Tutti gli articoli del catalogo di questa categoria sono già in magazzino.</td></tr>'};
+ $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg wide" role="dialog" aria-modal="true"><h3>Inserimento multiplo dal catalogo</h3>
+ <p class="hint">Qui ci sono gli articoli del catalogo non ancora in magazzino. Scrivi la giacenza iniziale di quelli che hai: verranno aggiunti al magazzino. Un articolo che manca va prima aggiunto al catalogo.</p>
+ <label class="fl" style="max-width:320px" for="bkF"><span>Categoria</span><select id="bkF"><option value="">Tutte le categorie</option>${CATM.map(c=>`<option${c===fc?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
+ <div class="scroll" style="width:100%;max-height:56vh;overflow-y:auto"><table class="t" id="bk"><thead><tr><th>Codice</th><th>Articolo</th><th>Giacenza iniziale</th><th>Fornitore</th></tr></thead><tbody>${rows()}</tbody></table></div>
+ <div class="acts"><span class="mut" id="bkC" style="align-self:center"></span><span class="sp"></span><button class="b2" id="bkX">Annulla</button><button class="b" id="bkS">Aggiungi al magazzino</button></div></div></div>`;
+ const count=()=>{const k=Object.values(val).filter(v=>pq(v.q)>0).length;$('#bkC').textContent=k?k+(k===1?' articolo da aggiungere':' articoli da aggiungere'):''};
+ $('#bk').addEventListener('input',e=>{const t=e.target;if(!t.dataset.k)return;(val[t.dataset.k]=val[t.dataset.k]||{})[t.dataset.c]=t.value;count()});
+ $('#bk').addEventListener('change',e=>{const t=e.target;if(!t.dataset.k)return;(val[t.dataset.k]=val[t.dataset.k]||{})[t.dataset.c]=t.value});
+ $('#bkF').onchange=()=>{fc=$('#bkF').value;$('#bk tbody').innerHTML=rows()};
+ $('#bkX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
+ $('#bkS').onclick=async()=>{const sel=Object.entries(val).filter(([,v])=>pq(v.q)>0);if(!sel.length)return toast('Scrivi la giacenza iniziale di almeno un articolo');
+  if(Object.values(val).some(v=>v.q&&isNaN(pq(v.q))))return toast('Controlla le quantità: solo numeri');
+  const b=$('#bkS');b.disabled=true;b.textContent='Inserimento…';let ok=0;
+  try{for(const [kid,v] of sel){const x=S.catalogo[kid];if(!x||catLinked()[kid])continue;const nid=uid(),q=pq(v.q);
+    await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:v.f||'',note:''});
+    await put('movimenti',uid(),{articoloId:nid,tipo:'iniziale',qta:q,delta:q,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});ok++}}
+  catch(e){toast(errMsg(e))}close();toast(ok+(ok===1?' articolo aggiunto':' articoli aggiunti')+' al magazzino')}}
 function maForm(id){const m=id?S.marche[id]:{};const n=id?Object.values(S.presidi).filter(p=>p.marcaId===id).length:0;
  const T=tipi(),GR=CATORD.map(c=>[CAT[c],Object.entries(T).filter(([k])=>DEF[k]?.cat===c).map(([k,t])=>[k,t.nome])]).filter(g=>g[1].length);
  form(id?'Modifica marca':'Nuova marca',[{k:'nome',l:'Marca',req:1,half:1},{k:'codice',l:'Codice produttore',ph:'es. codice o sigla del costruttore',half:1},
