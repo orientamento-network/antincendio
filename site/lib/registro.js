@@ -222,7 +222,7 @@ p.toc .nn{display:inline-block}
     return {
       ragione_sociale: (x.intest && x.intest.ragione) || c.nome || '', intest_indirizzo: (x.intest && x.intest.via) || c.indirizzo || '', intest_cap_citta: (x.intest && x.intest.cap) || '',
       numero: x.numero ? String(x.numero).padStart(2, '0') : '',
-      cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '',
+      cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), data_pt: it(i.data).replace(/\//g, '.'), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '',
       riepilogo: rr.length + (rr.length === 1 ? ' presidio' : ' presidi') + ': ' + rie,
       righe: rr.map(r => { const cap = x.cap ? x.cap(r.pid) : ''; return {
         n: x.numLab(r), presidio: ((x.T[r.tipo] && x.T[r.tipo].nome) || r.tipo || '') + (cap ? ' ' + cap : ''), matricola: r.matricola || '—', ubicazione: r.ubic || '',

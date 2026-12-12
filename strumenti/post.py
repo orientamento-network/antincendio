@@ -26,7 +26,7 @@ open(os.path.join(D, 'modello.html'), 'w').write(s)
 style = re.search(r'<style>.*?</style>', s, re.S).group(0)
 tpl = dict(re.findall(r'<template id="m-([a-z0-9_]+)">(.*?)</template>', s, re.S))
 def piede(h):
-    return re.sub(r'(<p class="[^"]*">).*?(<span class="tab)', r'\1<span class="c100">29.04.02.Rapporto di intervento sui presidi antincendio_n.{{numero}}_{{cliente}} del {{data}}</span>\2', h, count=1, flags=re.S)
+    return re.sub(r'(<p class="[^"]*">).*?(<span class="tab)', r'\1<span class="c100">29.04.02.Rapporto di intervento sui presidi antincendio_n.{{numero}}_{{cliente}} del {{data_pt}}</span>\2', h, count=1, flags=re.S)
 TAB = lambda cols: '<table class="wt" style="width:%spt;margin-left:auto;margin-right:auto"><colgroup>%s</colgroup>' % (round(sum(cols), 2), ''.join(f'<col style="width:{c}pt">' for c in cols))
 def cella(cls, pcl, scl, txt, extra=''):
     return f'<td class="{cls}"{extra}><p class="{pcl}"><span class="{scl}">{txt}</span></p></td>'
