@@ -3,7 +3,7 @@
    linguaggio (collection/doc/onSnapshot/set/delete) viene tradotto in tabelle Supabase.
    Le pagine che lo usano devono caricare prima lib/supabase.js e lib/sb.js. */
 (function () {
-  const TAB = { clienti: 1, presidi: 1, interventi: 1, agenda: 1, articoli: 1, movimenti: 1, fornitori: 1, marche: 1, impostazioni: 1 };
+  const TAB = { clienti: 1, presidi: 1, interventi: 1, agenda: 1, articoli: 1, catalogo: 1, movimenti: 1, fornitori: 1, marche: 1, impostazioni: 1 };
   const CONCLI = { presidi: 1, interventi: 1, agenda: 1, movimenti: 1 };
   // Campi che il cliente non deve mai vedere: finiscono nella tabella "riservati"
   const RIS = { interventi: ['importo'], clienti: ['econ', 'note'] };
@@ -44,7 +44,13 @@
       return;
     }
     if (!TAB[col]) { cache[col] = {}; return; }
-    const r = await tutte(() => SB.from(col).select('id,data'));
+    let r;
+    try { r = await tutte(() => SB.from(col).select('id,data')); }
+    catch (e) {
+      // tabella non ancora creata (es. catalogo prima dello script 05): vuota, senza bloccare il resto
+      if (col === 'catalogo' && /catalogo|PGRST205|42P01|does not exist|schema cache/i.test((e.code || '') + ' ' + (e.message || ''))) { cache[col] = {}; return; }
+      throw e;
+    }
     await caricaRis(col);
     cache[col] = {}; r.forEach(x => cache[col][x.id] = freeze(Object.assign({}, x.data || {}, (ris[col] || {})[x.id] || {})));
   }
@@ -57,7 +63,7 @@
     if (canale) return;
     canale = SB.channel('gestionale');
     const map = { profili: ['utenti', '_profili'], riservati: ['interventi', 'clienti'] };
-    ['clienti', 'presidi', 'interventi', 'agenda', 'articoli', 'movimenti', 'fornitori', 'marche', 'impostazioni', 'riservati', 'richieste', 'profili'].forEach(t => {
+    ['clienti', 'presidi', 'interventi', 'agenda', 'articoli', 'catalogo', 'movimenti', 'fornitori', 'marche', 'impostazioni', 'riservati', 'richieste', 'profili'].forEach(t => {
       canale.on('postgres_changes', { event: '*', schema: 'public', table: t }, () => (map[t] || [t]).forEach(c => { if (subs[c] && subs[c].length) ricarica(c) }));
     });
     canale.subscribe();
@@ -79,6 +85,7 @@
     const { pub, priv } = split(col, data);
     const cliente_id = col === 'clienti' ? id : CONCLI[col] ? (data.clienteId || null) : null;
     const { error } = await SB.from(col).upsert({ id, cliente_id, data: pub });
+    if (error && col === 'catalogo' && /catalogo|PGRST205|42P01|does not exist|schema cache/i.test((error.code || '') + ' ' + (error.message || ''))) throw { code: 'unavailable', message: 'Manca la tabella del catalogo: esegui lo script 05_catalogo.sql in Supabase' };
     if (error) throw err(error);
     if (RIS[col]) { const r = await SB.from('riservati').upsert({ tabella: col, id, data: priv }); if (r.error) throw err(r.error); }
     cache[col] = cache[col] || {}; cache[col][id] = Object.assign({}, data); emit(col);
