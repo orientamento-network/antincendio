@@ -19,7 +19,9 @@ body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opa
 @keyframes in{from{opacity:0;transform:translateY(10px)}}
 .box,.mk{transition:opacity .4s cubic-bezier(.22,1,.36,1),transform .5s cubic-bezier(.22,1,.36,1)}body.esce .box{opacity:0;transform:translateY(-8px) scale(.97)}body.esce .mk{opacity:0}
 .box::before{content:"";position:absolute;left:50%;top:0;width:96px;height:5px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:var(--red)}
-.logo{height:44px;width:auto;display:block;margin:0 auto 26px}
+.logo{height:62px;width:auto;display:block;margin:0 auto 22px}
+.lg-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none!important}:root:not([data-theme=light]) .lg-d{display:block!important}}:root[data-theme=dark] .lg-l{display:none!important}:root[data-theme=dark] .lg-d{display:block!important}
+
 .eyb{display:inline-flex;align-items:center;gap:10px;font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);margin-bottom:12px;padding:6px 14px;border-radius:30px;background:var(--bg)}.eyb i{width:18px;height:2px;background:var(--red);display:block}
 h1{font-weight:400;font-size:34px;line-height:1.1;letter-spacing:-.015em;margin:0 0 8px}
 p{margin:0 auto 24px;color:var(--mut);max-width:30ch}
@@ -40,7 +42,7 @@ input:focus-visible{outline:none;border-color:var(--red);box-shadow:0 0 0 3px rg
 .pw{position:relative;display:block}.pw input{padding-right:78px}.pw button{position:absolute;right:8px;top:50%;transform:translateY(-50%);background:none;border:0;color:var(--mut);font:inherit;font-size:13px;cursor:pointer;padding:6px}
 </style></head><body>
 <main class="box">
- <img class="logo" src="/logo.png" alt="Sicurtech outsourcing &amp; safety" width="173" height="40">
+ <img class="logo lg-l" src="/logo.png?v=2" alt="Sicurtech outsourcing &amp; safety" width="188" height="62"><img class="logo lg-d" src="/logo-scuro.png?v=2" alt="Sicurtech outsourcing &amp; safety" width="188" height="62">
 
  <section class="v on" id="v-attesa"><p>Caricamento…</p></section>
 

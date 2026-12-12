@@ -21,7 +21,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 <style>
 :root{--W:1480px}.top{padding:18px max(4vw,16px) 0}.topbar{max-width:var(--W);margin:0 auto;display:flex;align-items:center;gap:14px 18px;flex-wrap:wrap}
-.brand{display:flex;align-items:center;gap:12px;flex:none}.brand img{height:34px;display:block}.bsep{width:1px;height:24px;background:var(--line)}
+.brand{display:flex;align-items:center;gap:12px;flex:none}.brand img{height:42px;width:auto;display:block}.lg-d{display:none!important}@media (prefers-color-scheme:dark){:root:not([data-theme=light]) .lg-l{display:none!important}:root:not([data-theme=light]) .lg-d{display:block!important}}:root[data-theme=dark] .lg-l{display:none!important}:root[data-theme=dark] .lg-d{display:block!important}
+.bsep{width:1px;height:24px;background:var(--line)}
 .eyb{font-size:11px;letter-spacing:.24em;text-transform:uppercase;font-weight:500;color:var(--mut)}
 nav{display:flex;gap:2px;background:var(--card);border-radius:40px;padding:5px;box-shadow:var(--sh);overflow-x:auto;scrollbar-width:none;position:relative}
 nav a{flex:none;color:var(--ink);text-decoration:none;padding:9px 15px;border-radius:30px;font-size:15px;position:relative;z-index:1;transition:color .35s}
@@ -37,7 +38,7 @@ nav a.on{color:#fff}nav a:not(.on):hover{color:var(--redt)}
 @media(max-width:900px){nav{order:3;width:100%}}@media(max-width:600px){.brand .bsep,.brand .eyb{display:none}}
 </style>
 <header class="top"><div class="topbar">
- <div class="brand"><img src="/logo.png" alt="Sicurtech outsourcing &amp; safety" width="147" height="34"><span class="bsep"></span><span class="eyb">Area clienti</span></div>
+ <div class="brand"><img class="lg-l" src="/logo.png?v=2" alt="Sicurtech outsourcing &amp; safety" width="127" height="42"><img class="lg-d" src="/logo-scuro.png?v=2" alt="Sicurtech outsourcing &amp; safety" width="127" height="42"><span class="bsep"></span><span class="eyb">Area clienti</span></div>
  <nav id="nav" aria-label="Sezioni"><span class="ind" aria-hidden="true"></span><a href="#riepilogo" data-k="riepilogo">Riepilogo</a><a href="#presidi" data-k="presidi">Presidi</a><a href="#interventi" data-k="interventi">Interventi</a><a href="#richieste" data-k="richieste">Richieste</a></nav>
  <div class="who" id="chi"></div>
 </div></header>
