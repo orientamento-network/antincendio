@@ -570,7 +570,7 @@ const atecoOpts=()=>(ATECO||[]).map(([c,t])=>`<option value="${esc(c+' – '+t)}
 function atecoLab(v){v=String(v||'').trim();const m=/^(\d{2})[.\s]?(\d{2})[.\s]?(\d{2})/.exec(v);if(!m||!ATECO)return v;const c=m[1]+'.'+m[2]+'.'+m[3],x=ATECO.find(a=>a[0]===c);return x?c+' – '+x[1]:v}
 // elenchi della scheda azienda (righe da compilare)
 const LIV_FORM=['Corso addetto antincendio livello 1','Corso addetto antincendio livello 2','Corso addetto antincendio livello 3','Aggiornamento addetto antincendio livello 1','Aggiornamento addetto antincendio livello 2','Aggiornamento addetto antincendio livello 3','Esercitazione antincendio ed evacuazione'];
-const ESITI_FORM=['Formato','Aggiornato','Idoneo','Esercitazione svolta','Da formare'];
+const ESITI_FORM=['Formato','Da formare'];
 const ADD_COLS=[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'},{k:'qualifica',l:'Qualifica',list:()=>QUAL_LAV},{k:'nomina',l:'Data nomina',t:'date'},{k:'livello',l:'Corso',t:'select',opts:LIV_FORM,w:2},{k:'form',l:'Data corso',t:'date'},{k:'esito',l:'Esito',t:'select',opts:ESITI_FORM}];
 const QUAL_LAV=['Datore di lavoro','Preposto','Impiegato','Operaio','Magazziniere','Autista','Addetto vendite','Tecnico','Responsabile di reparto'];
 // testo "uno per riga" dei dati salvati prima → righe
