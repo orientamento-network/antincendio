@@ -177,6 +177,10 @@ function registro(){const c=D.cliente,T=tipi(),ps=attivi(),ints=D.interventi.sli
  <h3>Registrazione degli interventi</h3><table><tr><th>Data</th><th>Tipo di intervento</th><th>Presidi verificati</th><th>Esiti e anomalie</th><th>Firma per il cliente</th></tr>
  ${ints.map(i=>{const r=i.righe||[],an=r.filter(x=>x.esito!=='conforme'||x.note);return `<tr><td>${it(i.data)}</td><td>${esc(i.tipo)}</td><td>${r.length}</td><td>${an.length?an.map(x=>`${esc(numLab(x))}: ${esc(x.esito)}${x.note?' – '+esc(x.note):''}`).join('<br>'):'Tutti conformi'}</td><td>${esc(i.firm||'')}</td></tr>`}).join('')||'<tr><td colspan="5">Nessun intervento registrato.</td></tr>'}</table>
  <p style="margin-top:40px">Firma del responsabile dell'attività ______________________________</p><p style="margin-top:28px;padding-top:6px;border-top:1px solid #ccc;font-size:10px;color:#777">Sicurtech è un marchio di Orientamento Group s.r.l.</p></body></html>`}
+let datiReg=null;async function caricaDatiReg(){if(datiReg)return datiReg;try{const{data,error}=await SB.storage.from('registri').download(ME.cliente_id+'/dati.json');if(!error&&data)datiReg=JSON.parse(await data.text())}catch(_){}return datiReg||{}}
+async function apriRapp(i){const w=window.REGISTRO&&REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');
+ try{const dr=await caricaDatiReg();await REGISTRO.apri(w,REGISTRO.datiRapportino(i,{cliente:D.cliente,intest:{ragione:dr.ragione_sociale,via:dr.intest_indirizzo,cap:dr.intest_cap_citta},T:tipi(),numLab,OPS,esiti:{conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'},cap:pid=>(D.presidi.find(p=>p.id===pid)||{car:{}}).car?.cap||'',tecnico:(dr.tecnici||{})[i.id]||''}),{modello:'rapportino',titolo:'Rapportino '+it(i.data).replace(/\//g,'-'),nota:'Rapportino del '+it(i.data)})}
+ catch(e){try{w.close()}catch(_){}toast('Rapportino non disponibile, riprova tra poco')}}
 function rapportino(i){const c=D.cliente,T=tipi(),rr=i.righe||[];
  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rapportino ${it(i.data)}</title><style>${docCss}</style></head><body><h2>Rapporto di intervento sui presidi antincendio</h2><div>${esc(i.tipo)} · ${it(i.data)}</div>
  <table><tr><th>Cliente</th><td>${esc(c.nome||'')}</td><th>Indirizzo</th><td>${esc(c.indirizzo||'')}</td></tr><tr><th>Presidi verificati</th><td colspan="3">${rr.length} · ${esiti(i)}</td></tr></table>
@@ -216,7 +220,7 @@ document.addEventListener('click',e=>{const t=e.target.closest('[data-a]');if(!t
  if(a==='esci')return esci();if(a==='acc-pw')return accPw();
  if(a==='go')location.hash='#'+id;else if(a==='cat'){fCat=id;render()}else if(a==='vai-st'){fSt=id;fCat='tutti';if(location.hash!=='#presidi')location.hash='#presidi';else render()}
  else if(a==='reg')scaricaRegistro();
- else if(a==='rapp'){const i=D.interventi.find(x=>x.id===id);if(i)scarica('Rapportino '+it(i.data).replace(/\//g,'-')+'.html',rapportino(i))}});
+ else if(a==='rapp'){const i=D.interventi.find(x=>x.id===id);if(i)apriRapp(i)}});
 document.addEventListener('submit',async e=>{if(e.target.id!=='fRq')return;e.preventDefault();const testo=$('#rqX').value.trim();if(testo.length<3)return toast('Scrivi una breve descrizione');
  const b=$('#rqB');b.disabled=true;b.textContent='Invio…';
  const {error}=await SB.from('richieste').insert({cliente_id:ME.cliente_id,utente:ME.id,tipo:$('#rqT').value,presidio_id:$('#rqP').value||null,testo,urgente:$('#rqU').checked});

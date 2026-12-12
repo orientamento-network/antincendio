@@ -545,7 +545,10 @@ function rappDoc(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{},T=tip
  <table><tr><th>N.</th><th>Presidio</th><th>Matricola</th><th>Ubicazione</th><th>Operazioni eseguite</th><th>Esito</th><th>Note</th></tr>${rr.map(r=>`<tr><td>${esc(numLab(r))}</td><td>${esc(T[r.tipo]?.nome||r.tipo)}</td><td>${esc(r.matricola||'')}</td><td>${esc(r.ubic||'')}</td><td>${(r.ops||[]).map(k=>esc(OPS[k])).join(', ')}</td><td>${esc(r.esito)}${r.esito==='non conforme'?' – FUORI SERVIZIO':''}</td><td>${esc(r.note||'')}${r.nuovaMatr?' Nuovo presidio matr. '+esc(r.nuovaMatr):''}</td></tr>`).join('')}</table>
  ${i.note?`<p><b>Note:</b> ${esc(i.note)}</p>`:''}<div class="f"><div>Il tecnico manutentore<br><br>______________________</div><div>Per il cliente ${esc(i.firm||'')}<br><br>______________________</div></div><p style="margin-top:28px;padding-top:6px;border-top:1px solid #ccc;font-size:10px;color:#777">Sicurtech è un marchio di Orientamento Group s.r.l.</p></body></html>`}
 const rappName=id=>{const i=S.interventi[id];return('Rapportino '+cliN(i.clienteId)+' '+it(i.data).replace(/\//g,'-')).replace(/[^\p{L}\p{N} ._-]/gu,'').trim()+'.html'};
-async function dlRapp(id){try{await dl.save({filename:rappName(id),data:rappDoc(id),mimeType:'text/html'});toast('Rapportino scaricato');return true}catch(_){toast('Download non completato');return false}}
+// rapportino con la grafica dei documenti dello studio (modello /registro/rapportino.html), da salvare in PDF
+function rappDati(id){const i=S.interventi[id],g=regG(i.clienteId);return REGISTRO.datiRapportino(i,{cliente:S.clienti[i.clienteId]||{},intest:{ragione:g.ragione,via:g.sl_via,cap:g.sl_cap},T:tipi(),numLab,OPS,esiti:ESL,cap:pid=>S.presidi[pid]?.car?.cap||'',tecnico:nm(i.tecnico)})}
+async function dlRapp(id){const w=REGISTRO.finestra();if(!w){toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');return false}
+ try{await REGISTRO.apri(w,rappDati(id),{modello:'rapportino',titolo:rappName(id).replace(/\.html$/,''),nota:'Rapportino · '+esc(cliN(S.interventi[id].clienteId))});return true}catch(e){try{w.close()}catch(_){}toast('Rapportino non disponibile: '+(e.message||e));return false}}
 function mailTesto(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{},rr=i.righe||[],T=tipi(),an=rr.filter(r=>r.esito!=='conforme');
  return `Gentile ${c.referente||'Cliente'},\n\nin allegato il rapporto dell'intervento di ${String(i.tipo).toLowerCase()} eseguito il ${it(i.data)}${c.indirizzo?' presso '+c.indirizzo:''}.\n\nPresidi verificati: ${rr.length} (conformi ${rr.filter(r=>r.esito==='conforme').length}, non conformi ${rr.filter(r=>r.esito==='non conforme').length}, sostituiti ${rr.filter(r=>r.esito==='sostituito').length}).`+
  (an.length?`\n\nSegnaliamo:\n`+an.map(r=>`- ${numTxt(r)} ${T[r.tipo]?.nome||r.tipo}${r.ubic?' ('+r.ubic+')':''}: ${r.esito==='non conforme'?'non conforme, posto fuori servizio':'sostituito'}${r.note?' – '+r.note:''}`).join('\n'):'')+
@@ -555,8 +558,8 @@ function mailDlg(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{};
   {a:c.email||'',ogg:`Rapportino intervento antincendio del ${it(i.data)} – ${c.nome||''}`,txt:mailTesto(id)},
   async v=>{const href='mailto:'+encodeURIComponent(v.a)+'?subject='+encodeURIComponent(v.ogg)+'&body='+encodeURIComponent(v.txt);
    $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Mail pronta</h3>
-   <ol class="hint" style="color:var(--ink);font-size:15px;padding-left:20px;margin:0">${dl?'<li>Scarica il rapportino da allegare.</li>':''}<li>Apri la mail nel tuo programma di posta: destinatario, oggetto e testo sono già compilati${dl?'; allega il file scaricato':''} e invia.</li><li>Torna qui e segnala come inviata, così resta traccia nello storico.</li></ol>
-   <div class="btns" style="width:100%">${dl?'<button class="b2" id="mD">1. Scarica rapportino</button>':''}<a class="b" id="mO" href="${esc(href)}" target="_blank" rel="noopener">${dl?'2. ':''}Apri la mail</a><button class="b2" id="mC">Copia il testo</button></div>
+   <ol class="hint" style="color:var(--ink);font-size:15px;padding-left:20px;margin:0">${dl?'<li>Apri il rapportino e salvalo in PDF da allegare.</li>':''}<li>Apri la mail nel tuo programma di posta: destinatario, oggetto e testo sono già compilati${dl?'; allega il file scaricato':''} e invia.</li><li>Torna qui e segnala come inviata, così resta traccia nello storico.</li></ol>
+   <div class="btns" style="width:100%">${dl?'<button class="b2" id="mD">1. Apri il rapportino</button>':''}<a class="b" id="mO" href="${esc(href)}" target="_blank" rel="noopener">${dl?'2. ':''}Apri la mail</a><button class="b2" id="mC">Copia il testo</button></div>
    <p class="hint">Se la mail non si apre, copia il testo e incollalo in una nuova mail a <b>${esc(v.a)}</b>.</p>
    <div class="acts"><span class="sp"></span><button class="b2" id="mX">Chiudi</button><button class="b" id="mOk">Segna come inviata</button></div></div></div>`;
    if(dl)$('#mD').onclick=()=>dlRapp(id);
@@ -742,7 +745,7 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
   addetti_antincendio:add,addetti_ps:righeTxt(g.addetti_ps).map(([nome,tel])=>({nome:nome||'',tel:tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
   formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.data_form?it(g.data_form):'',
-  controlli,non_conformita,pagine:'§PAGINE§'}}
+  controlli,non_conformita,pagine:'§PAGINE§',tecnici:Object.fromEntries(Object.entries(S.interventi).filter(([,i])=>i.clienteId===cid).map(([id,i])=>[id,nm(i.tecnico)]))}}
 // Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
 async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db')return;

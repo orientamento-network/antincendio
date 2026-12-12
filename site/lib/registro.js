@@ -31,10 +31,10 @@ p.toc .nn{display:inline-block}
 #wait{font:15px system-ui,sans-serif;text-align:center;padding:60px;color:#444}
 @media print{body{background:none}.bar{display:none}.page{margin:0;box-shadow:none}}
 `;
-  let cache = null;
-  async function modello() {
-    if (!cache) cache = fetch('/registro/modello.html?v=1').then(r => { if (!r.ok) throw new Error('modello del registro non trovato'); return r.text() }).catch(e => { cache = null; throw e });
-    return cache;
+  const cache = {};
+  async function modello(nome) {
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=2').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    return cache[nome];
   }
   function finestra() {
     const w = window.open('', '_blank');
@@ -64,7 +64,7 @@ p.toc .nn{display:inline-block}
   const immagini = el => Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r) }))), new Promise(r => setTimeout(r, 8000))]);
   async function apri(w, dati, opz = {}) {
     if (!w || w.closed) throw new Error('finestra chiusa');
-    const html = await modello();
+    const html = await modello(opz.modello || 'modello');
     const d = w.document;
     d.open();
     d.write(`<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><base href="${location.origin}/registro/"><title>${(opz.titolo || 'Registro antincendio').replace(/[<&]/g, '')}</title><style>${CSS}</style></head><body><div class="bar"><span>${opz.nota || ''}</span><button id="stampa">Scarica PDF / Stampa</button><button class="s" id="chiudi">Chiudi</button></div><div id="wait">Impaginazione…</div><div id="fogli"></div><div id="src" style="position:absolute;left:-9999px;top:0;width:200mm"></div>${html}</body></html>`);
@@ -95,13 +95,35 @@ p.toc .nn{display:inline-block}
     }
     const sta = () => cur.bd.scrollHeight <= cur.bd.clientHeight + 1;
     const vuota = () => !cur.bd.firstChild;
+    const legato = el => el && el.dataset && (el.dataset.kn || el.dataset.toc || (el.tagName === 'P' && !el.querySelector('.nl') && /:\s*$/.test(el.textContent) && el.textContent.trim().length < 70));
     function sposta(node) {
-      // porta il blocco sulla pagina successiva insieme ai titoli "tieni con il successivo" che lo precedono
+      // porta il blocco sulla pagina successiva insieme ai titoli (e alle righe "Controllo:", "Sorveglianza:") che lo precedono
       const carry = [];
-      while (cur.bd.lastElementChild && cur.bd.lastElementChild.dataset && cur.bd.lastElementChild.dataset.kn && cur.bd.children.length > carry.length + 1) {
+      while (cur.bd.lastElementChild && legato(cur.bd.lastElementChild) && cur.bd.children.length > carry.length + 1) {
         const x = cur.bd.lastElementChild; carry.unshift(x); x.remove();
       }
       nuova(); carry.forEach(c => cur.bd.appendChild(c)); cur.bd.appendChild(node);
+    }
+    // divide un paragrafo lungo: la parte che entra resta qui, il resto va alla pagina dopo
+    function dividi(p) {
+      if (p.tagName !== 'P' || legato(p) || p.querySelector('img')) return false;
+      const testi = []; const tw = d.createTreeWalker(p, NodeFilter.SHOW_TEXT); let tot = 0;
+      while (tw.nextNode()) { testi.push([tw.currentNode, tot]); tot += tw.currentNode.nodeValue.length }
+      if (tot < 200) return false;
+      const punto = k => { for (let i = testi.length - 1; i >= 0; i--) if (testi[i][1] <= k) return [testi[i][0], Math.min(k - testi[i][1], testi[i][0].nodeValue.length)] };
+      const parte = (da, a) => { const r = d.createRange(); if (da === null) r.setStart(p, 0); else r.setStart(...punto(da)); if (a === null) r.setEnd(p, p.childNodes.length); else r.setEnd(...punto(a)); const q = p.cloneNode(false); q.appendChild(r.cloneContents()); return q };
+      const giu = k => { const t = testi.map(x => x[0].nodeValue).join(''); while (k > 0 && !/\s/.test(t[k - 1])) k--; return k };
+      p.remove();
+      let lo = 0, hi = tot;
+      while (hi - lo > 8) { const m = (lo + hi) >> 1, q = parte(null, giu(m)); q.style.marginBottom = '0'; cur.bd.appendChild(q); const ok = sta(); q.remove(); if (ok) lo = m; else hi = m }
+      const k = giu(lo);
+      if (k < 120 || tot - k < 60) { cur.bd.appendChild(p); return false }
+      const p1 = parte(null, k), p2 = parte(k, null);
+      p1.style.marginBottom = '0'; if (getComputedStyle(p).textAlign === 'justify') p1.style.textAlignLast = 'justify';
+      p2.style.marginTop = '0'; p2.style.textIndent = '0'; p2.querySelectorAll('.nl').forEach(x => x.style.visibility = 'hidden');
+      cur.bd.appendChild(p1); nuova(); cur.bd.appendChild(p2);
+      if (!sta()) { p2.remove(); if (!dividi(p2)) cur.bd.appendChild(p2) }
+      return true;
     }
     function tabella(t) {
       const righe = [...t.rows], testa = [];
@@ -157,7 +179,8 @@ p.toc .nn{display:inline-block}
       cur.bd.appendChild(node);
       if (sta()) continue;
       if (node.tagName === 'TABLE') { tabella(node); continue }
-      node.remove();
+      if (dividi(node)) continue;
+      if (node.parentNode) node.remove();
       if (vuota()) { cur.bd.appendChild(node); continue }
       sposta(node);
     }
@@ -190,5 +213,23 @@ p.toc .nn{display:inline-block}
     if (opz.stampa !== false) setTimeout(() => w.print(), 300);
     return { pagine: tot, senzaAllegati: senzaAll };
   }
-  window.REGISTRO = { finestra, apri };
+  // i = intervento; x = { cliente, intest:{via,cap}, T (tipi), numLab, OPS, esiti, cap(pid), tecnico }
+  function datiRapportino(i, x) {
+    const rr = (i.righe || []).slice().sort((a, b) => String(a.num || '').localeCompare(String(b.num || ''), undefined, { numeric: true }));
+    const n = k => rr.filter(r => r.esito === k).length, c = x.cliente || {};
+    const it = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
+    const rie = [n('conforme') + ' conformi', n('non conforme') + ' non conformi', n('sostituito') && n('sostituito') + ' sostituiti', n('rimosso') && n('rimosso') + ' rimossi'].filter(Boolean).join(', ');
+    return {
+      ragione_sociale: (x.intest && x.intest.ragione) || c.nome || '', intest_indirizzo: (x.intest && x.intest.via) || c.indirizzo || '', intest_cap_citta: (x.intest && x.intest.cap) || '',
+      cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '',
+      riepilogo: rr.length + (rr.length === 1 ? ' presidio' : ' presidi') + ': ' + rie,
+      righe: rr.map(r => { const cap = x.cap ? x.cap(r.pid) : ''; return {
+        n: x.numLab(r), presidio: ((x.T[r.tipo] && x.T[r.tipo].nome) || r.tipo || '') + (cap ? ' ' + cap : ''), matricola: r.matricola || '—', ubicazione: r.ubic || '',
+        operazioni: r.esito === 'sostituito' ? 'Sostituzione' : r.esito === 'rimosso' ? 'Rimozione' : (r.ops || []).map(k => x.OPS[k] || k).join(', '),
+        esito: (x.esiti[r.esito] || r.esito || '') + (r.esito === 'non conforme' ? ' – fuori servizio' : ''),
+        note: [r.note, r.nuovaMatr ? 'Nuovo presidio matr. ' + r.nuovaMatr : ''].filter(Boolean).join(' ') } }),
+      note_blocco: i.note ? [{ testo: i.note }] : [],
+    };
+  }
+  window.REGISTRO = { finestra, apri, datiRapportino };
 })();
