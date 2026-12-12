@@ -35,7 +35,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=6').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=7').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -96,7 +96,7 @@ p.toc .nn{display:inline-block}
       return cur;
     }
     // margine di sicurezza (circa 6 mm): in stampa il browser va a capo in modo leggermente diverso dallo schermo
-    const sta = () => cur.bd.scrollHeight <= cur.bd.clientHeight - 22;
+    const sta = () => { const l = cur.bd.lastElementChild; return !l || l.offsetTop + l.offsetHeight <= cur.bd.clientHeight - 22 };
     const vuota = () => !cur.bd.firstChild;
     const legato = el => el && el.dataset && (el.dataset.kn || el.dataset.toc || (el.tagName === 'P' && !el.querySelector('.nl') && /:\s*$/.test(el.textContent) && el.textContent.trim().length < 70));
     function sposta(node) {
