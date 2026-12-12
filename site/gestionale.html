@@ -17,7 +17,7 @@ h1,h2,h3{font-family:Jost,system-ui,sans-serif;font-weight:400;line-height:1.1;l
 h1{font-size:clamp(30px,4.2vw,46px)}h2{font-size:30px}h3{font-size:21px;font-weight:500;letter-spacing:-.005em}
 button,input,select,textarea{font:inherit;color:inherit}
 .mut{color:var(--mut)}.sp{flex:1}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.t th.num{text-align:right}.t th.cen,.t td.cen{text-align:center;font-variant-numeric:tabular-nums}
-.sedi{display:flex;gap:12px;margin-top:4px;font-size:14px}.sedi label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.fsez{width:100%;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.fsez:first-of-type{border-top:0;padding-top:0;margin-top:4px}.t.tcat td{vertical-align:middle}.tcl{table-layout:fixed}.t.tcl td{vertical-align:middle}.t.tcl th{vertical-align:bottom}@media(max-width:600px){.tcl{table-layout:auto}.tcl colgroup{display:none}.stack.tcl td.cen{text-align:start}}.t td.esi{white-space:normal}.t td.esi .chip{margin:2px 4px 2px 0}.nw{white-space:nowrap}.t .ctr{text-align:center}
+.sedi{display:flex;gap:12px;margin-top:4px;font-size:14px}.sedi label{display:inline-flex;align-items:center;gap:5px;cursor:pointer}.rip{border:0;padding:0;margin:0;width:100%}.rip legend{font-size:14px;margin-bottom:6px}.riprow{display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap;padding:8px 0;border-bottom:1px dashed var(--line)}.ripc{display:flex;flex-direction:column;gap:3px;min-width:110px}.ripc span{font-size:12px;color:var(--mut)}.ripc input,.ripc select{width:100%}.ripx{padding:6px 10px}.rip>.b3{margin-top:8px}.fsez{width:100%;margin:14px 0 2px;padding-top:12px;border-top:1px solid var(--line);font-size:14px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}.fsez:first-of-type{border-top:0;padding-top:0;margin-top:4px}.t.tcat td{vertical-align:middle}.tcl{table-layout:fixed}.t.tcl td{vertical-align:middle}.t.tcl th{vertical-align:bottom}@media(max-width:600px){.tcl{table-layout:auto}.tcl colgroup{display:none}.stack.tcl td.cen{text-align:start}}.t td.esi{white-space:normal}.t td.esi .chip{margin:2px 4px 2px 0}.nw{white-space:nowrap}.t .ctr{text-align:center}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <script src="/lib/loader.js?v=1"></script><script>LOADER.show('Caricamento dei dati…',{subito:true,da:35})</script>
@@ -331,19 +331,25 @@ let tt;function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on
 const close=()=>{$('#modal').innerHTML=''};
 function ask(msg,ok='Elimina'){return new Promise(res=>{$('#modal2').innerHTML=`<div class="ov" id="ov2"><div class="dlg" role="dialog" aria-modal="true"><h3>Conferma</h3><p class="hint" style="color:var(--ink);font-size:16px">${esc(msg)}</p><div class="acts"><span class="sp"></span><button class="b2" id="aN">Annulla</button><button class="b" id="aY">${esc(ok)}</button></div></div></div>`;
  const done=v=>{$('#modal2').innerHTML='';res(v)};$('#aN').onclick=()=>done(false);$('#aY').onclick=()=>done(true);$('#aY').focus()})}
-function fieldH(f,v){if(f.t==='sez')return `<h4 class="fsez">${esc(f.l)}</h4>`;const id='f_'+f.k;v=v??'';let i;
+const RIP={};
+function ripRiga(f,o={}){return `<div class="riprow">${f.cols.map(c=>{const v=o[c.k]??'',id='r'+uid();let i;
+  if(c.t==='select')i=`<select data-c="${c.k}" aria-label="${esc(c.l)}">${[['',''],...c.opts.map(x=>Array.isArray(x)?x:[x,x])].map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}${v&&!c.opts.some(x=>(Array.isArray(x)?x[0]:x)===v)?`<option selected>${esc(v)}</option>`:''}</select>`;
+  else i=`<input data-c="${c.k}" type="${c.t||'text'}" value="${esc(v)}" aria-label="${esc(c.l)}"${c.ph?` placeholder="${esc(c.ph)}"`:''}${c.cap?' data-cap="1"':''}${c.list?` list="dl_${f.k}_${c.k}" autocomplete="off"`:''}>`;
+  return `<label class="ripc" style="flex:${c.w||1}"><span>${esc(c.l)}</span>${i}</label>`}).join('')}<button type="button" class="b3 ripx" data-rip-del aria-label="Togli la riga">✕</button></div>`}
+function fieldH(f,v){if(f.t==='sez')return `<h4 class="fsez">${esc(f.l)}</h4>`;
+ if(f.t==='righe'){RIP[f.k]=f;const rows=Array.isArray(v)?v:[];return `<fieldset class="fl rip" id="f_${f.k}" data-rip="${f.k}"><legend>${esc(f.l)}</legend><div class="ripb">${rows.map(o=>ripRiga(f,o)).join('')}</div>${f.cols.filter(c=>c.list).map(c=>`<datalist id="dl_${f.k}_${c.k}">${(typeof c.list==='function'?c.list():c.list).map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`).join('')}<button type="button" class="b3" data-rip-add="${f.k}">+ ${esc(f.add||'Aggiungi')}</button></fieldset>`}const id='f_'+f.k;v=v??'';let i;
  if(f.t==='select')i=`<select name="${f.k}" id="${id}">${f.opts.map(([a,b])=>`<option value="${esc(a)}"${String(a)===String(v)?' selected':''}>${esc(b)}</option>`).join('')}</select>`;
  else if(f.t==='textarea')i=`<textarea name="${f.k}" id="${id}" rows="${f.rows||3}"${f.ph?` placeholder="${esc(f.ph)}"`:''}>${esc(v)}</textarea>`;
  else if(f.t==='checks'){const sel=new Set(Array.isArray(v)?v:String(v).split(',').filter(Boolean));
   return `<fieldset class="fl chk" id="${id}"><legend>${esc(f.l)}</legend>${f.hint?`<p class="hint">${esc(f.hint)}</p>`:''}${f.groups.map(([g,opts])=>`<div class="chg"><b>${esc(g)}</b>${opts.map(([a,b])=>`<label><input type="checkbox" name="${f.k}" value="${esc(a)}"${sel.has(a)?' checked':''}> ${esc(b)}</label>`).join('')}</div>`).join('')}</fieldset>`}
- else i=`<input name="${f.k}" id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.t==='number'?` min="0" step="${f.step||1}" inputmode="decimal"`:''}${f.list?` list="dl_${f.k}" autocomplete="off"`:''}>${f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
- return `<label class="fl${f.half?' half':''}" for="${id}"><span>${esc(f.l)}${f.req?'&nbsp;*':''}</span>${i}</label>`}
+ else i=`<input name="${f.k}" id="${id}" type="${f.t||'text'}" value="${esc(v)}"${f.ph?` placeholder="${esc(f.ph)}"`:''}${f.nome?' data-nome="1"':''}${f.ind?' data-ind="1"':''}${f.via?' data-via="1"':''}${f.citta?' data-citta="1"':''}${f.ateco?' data-ateco="1" list="dl_ateco" autocomplete="off"':''}${f.t==='number'?` min="0" step="${f.step||1}" inputmode="decimal"`:''}${f.list?` list="dl_${f.k}" autocomplete="off"`:''}>${f.list?`<datalist id="dl_${f.k}">${f.list.map(o=>`<option value="${esc(o)}">`).join('')}</datalist>`:''}`;
+ return `<label class="fl${f.half?' half':''}" for="${id}"><span>${esc(f.l)}${f.req?'&nbsp;*':''}</span>${i}${f.ateco?`<datalist id="dl_ateco">${atecoOpts()}</datalist>`:''}</label>`}
 function form(title,fields,vals,onOK,opt={}){
  $('#modal').innerHTML=`<div class="ov" id="ov"><form class="dlg${opt.wide?' wide':''}" id="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${opt.pre||''}${fields.map(f=>fieldH(f,vals[f.k])).join('')}<div class="acts">${opt.del?'<button type="button" class="b3 danger" id="dlgDel">Elimina</button>':''}<span class="sp"></span><button type="button" class="b2" id="dlgX">Annulla</button><button class="b">${esc(opt.ok||'Salva')}</button></div></form></div>`;
  const F=$('#dlg');setTimeout(()=>F.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),0);
  $('#dlgX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
  if(opt.del)$('#dlgDel').onclick=async()=>{if(await ask(opt.delMsg||'Eliminare definitivamente?')){close();opt.del()}};
- F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)if(f.t!=='sez')v[f.k]=f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
+ F.onsubmit=async e=>{e.preventDefault();const v={};for(const f of fields)if(f.t!=='sez')v[f.k]=f.t==='righe'?[...F.querySelectorAll(`#f_${f.k} .riprow`)].map(r=>Object.fromEntries([...r.querySelectorAll('[data-c]')].map(i=>[i.dataset.c,(i.value||'').trim()]))).filter(o=>Object.values(o).some(Boolean)):f.t==='checks'?[...F.querySelectorAll(`input[name="${f.k}"]:checked`)].map(i=>i.value):(F.elements[f.k].value||'').trim();
   for(const f of fields)if(f.req&&!v[f.k]){toast('Compila: '+f.l);F.elements[f.k].focus();return}
   if(opt.check){const m=await opt.check(v);if(m){toast(m);return}}
   close();try{await onOK(v)}catch(_){}}}
@@ -461,7 +467,7 @@ function vCliente(id){const c=S.clienti[id];if(!c)return `<div class="card empty
  const ints=Object.entries(S.interventi).filter(([,i])=>i.clienteId===id).sort((a,b)=>b[1].data.localeCompare(a[1].data));
  const cats=CATORD.filter(k=>vis.some(p=>DEF[p.tipo]?.cat===k));
  return `<p style="margin:0 0 8px"><a href="#clienti">← Clienti</a></p><div class="head"><div><h1>${esc(c.nome)}</h1><p class="mut">${esc(c.indirizzo||'')}</p></div><span class="sp"></span><div class="btns"><button class="b" data-a="rapp" data-id="${id}">Nuovo rapportino</button><button class="b2" data-a="piano-cl" data-id="${id}">Attività da fare</button>${uff()?`<button class="b2" data-a="ag-new" data-id="${id}">Pianifica visita</button><button class="b2" data-a="reg" data-id="${id}">Registro</button><button class="b2" data-a="econ" data-id="${id}">Condizioni economiche</button><button class="b2" data-a="cl-edit" data-id="${id}">Scheda azienda</button>`:''}</div></div>
- <div class="card info">${[['CF / Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(()=>{const r=c.registro||{},ad=righeTxt(r.addetti).map(x=>x[0]).filter(Boolean);return [['Codice ATECO',r.ateco],['Classe antincendio',r.cai],['Datore di lavoro',r.dl],['RSPP',r.rspp],['Medico competente',r.medico],['RLS',r.rls],['Addetti antincendio',ad.join(', ')]]})(),...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note],...(uff()?[['Condizioni economiche',econTxt(id)+(c.econ?.note?' · '+c.econ.note:'')]]:[])].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
+ <div class="card info">${[['Codice fiscale',c.cf],['Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(()=>{const r=c.registro||{},ad=aRighe(r.addetti,['nome']).map(o=>o.nome).filter(Boolean);return [['Codice ATECO',r.ateco],['Classe antincendio',r.cai],['Datore di lavoro',r.dl],['RSPP',r.rspp],['Medico competente',r.medico],['RLS',r.rls],['Addetti antincendio',ad.join(', ')]]})(),...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note],...(uff()?[['Condizioni economiche',econTxt(id)+(c.econ?.note?' · '+c.econ.note:'')]]:[])].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
  <div class="card"><div class="head" style="margin-bottom:10px"><h3>Presidi</h3><span class="sp"></span><div class="btns"><button class="b3" data-a="p-new" data-id="${id}">+ Presidio</button><button class="b3" data-a="imp" data-id="${id}">Incolla da Excel</button></div></div>
  <div class="tabs">${[['tutti','Tutti ('+vis.length+')'],...cats.map(k=>[k,CAT[k]]),...(ps.some(p=>p.stato==='dismesso')?[['dismessi','Dismessi']]:[])].map(([k,l])=>`<button data-a="cat" data-id="${k}" class="${fCat===k?'on':''}">${esc(l)}</button>`).join('')}</div>
  ${shown.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Ult. controllo</th><th>Prossimo controllo</th><th>Revisione</th><th>Collaudo / prova</th><th>Stato</th></tr></thead><tbody>${shown.map(p=>{const s=Object.fromEntries(scad(p).map(x=>[x.k,x]));const w=p.stato==='dismesso'?null:worst(p);
@@ -549,26 +555,52 @@ const rappName=id=>{const i=S.interventi[id];return('29.04.02.Rapporto di interv
 // numero del rapportino, progressivo per cliente: quello salvato, oppure l'ordine di data per i rapportini precedenti
 function numRapp(id){const i=S.interventi[id];if(i.numero)return i.numero;const l=Object.entries(S.interventi).filter(([,x])=>x.clienteId===i.clienteId).sort((a,b)=>(a[1].data||'').localeCompare(b[1].data||'')||(a[1].creato||'').localeCompare(b[1].creato||''));let n=0;for(const [k,x] of l){n=x.numero||n+1;if(k===id)return n}return n}
 function numProssimo(cid){let m=0;for(const [k,x] of Object.entries(S.interventi))if(x.clienteId===cid)m=Math.max(m,numRapp(k));return m+1}
+// indirizzi sempre come "Via Industriale, 8 - 21019 Somma Lombardo (VA)"
+const MINU=new Set(['di','del','della','dello','dei','degli','delle','da','dal','dalla','de','la','le','lo','il','i','gli','e','ed','a','al','alla','allo','ai','agli','alle','in','su','sul','sulla','per','con','tra','fra']);
+const capTit=t=>String(t||'').trim().replace(/\s+/g,' ').toLowerCase().split(' ').map((w,k)=>k&&MINU.has(w)?w:w.replace(/(^|['’\-.])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase())).join(' ');
+function normVia(s){s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return s;const m=/^(.*?\D)[,\s]+(\d+\s*[a-zA-Z]?(?:\s*\/\s*\w+)?|snc|s\.n\.c\.)$/i.exec(s);
+ return m?capTit(m[1].replace(/[,\s]+$/,''))+', '+m[2].replace(/\s+/g,'').toUpperCase().replace('S.N.C.','snc').replace(/^SNC$/,'snc'):capTit(s)}
+function normInd(s){s=String(s||'').trim().replace(/\s+/g,' ');if(!s)return s;
+ const m=/^(.*?)[\s,\-–]+(\d{5})[\s,\-–]+(.+?)(?:[\s,]*\(?\s*([A-Za-z]{2})\s*\)?)?\s*$/.exec(s);
+ if(!m)return normVia(s);
+ let citta=m[3].trim(),pr=m[4];if(!pr){const k=/^(.*?)[\s,]+([A-Za-z]{2})$/.exec(citta);if(k&&!MINU.has(k[2].toLowerCase())){citta=k[1];pr=k[2]}}
+ return normVia(m[1])+' - '+m[2]+' '+capTit(citta.replace(/[,(]+$/,''))+(pr?' ('+pr.toUpperCase()+')':'')}
+let ATECO=null;fetch('/ateco.json?v=1').then(r=>r.json()).then(a=>{ATECO=a;const dl=document.getElementById('dl_ateco');if(dl)dl.innerHTML=atecoOpts()}).catch(()=>{});
+const atecoOpts=()=>(ATECO||[]).map(([c,t])=>`<option value="${esc(c+' – '+t)}">`).join('');
+function atecoLab(v){v=String(v||'').trim();const m=/^(\d{2})[.\s]?(\d{2})[.\s]?(\d{2})/.exec(v);if(!m||!ATECO)return v;const c=m[1]+'.'+m[2]+'.'+m[3],x=ATECO.find(a=>a[0]===c);return x?c+' – '+x[1]:v}
+// elenchi della scheda azienda (righe da compilare)
+const ADD_COLS=[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'},{k:'qualifica',l:'Qualifica',list:()=>QUAL_LAV},{k:'nomina',l:'Data nomina',t:'date'},{k:'form',l:'Data formazione',t:'date'}];
+const QUAL_LAV=['Datore di lavoro','Preposto','Impiegato','Operaio','Magazziniere','Autista','Addetto vendite','Tecnico','Responsabile di reparto'];
+const LIV_FORM=['Corso addetto antincendio livello 1','Corso addetto antincendio livello 2','Corso addetto antincendio livello 3','Aggiornamento addetto antincendio livello 1','Aggiornamento addetto antincendio livello 2','Aggiornamento addetto antincendio livello 3','Esercitazione antincendio ed evacuazione'];
+const ESITI_FORM=['Formato','Aggiornato','Idoneo','Esercitazione svolta','Da formare'];
+// testo "uno per riga" dei dati salvati prima → righe
+const aRighe=(v,ks)=>Array.isArray(v)?v:righeTxt(v).map(a=>Object.fromEntries(ks.map((k,i)=>[k,a[i]||''])));
+const isoDa=s=>{const m=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(String(s||'').trim());return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s};
+const dataIt=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?it(s):(s||'');
 // scheda azienda: anagrafica e dati del registro antincendio in un unico modulo
-const CLI_BASE=['nome','piva','referente','indirizzo','tel','email','tecnico','note'];
+const CLI_BASE=['nome','cf','piva','referente','indirizzo','tel','email','tecnico','note'];
 function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),...c};
+ v0.addetti=aRighe(v0.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({...o,nomina:isoDa(o.nomina),form:isoDa(o.form)}));v0.addetti_ps=aRighe(v0.addetti_ps,['nome','tel']);v0.formazione=aRighe(v0.formazione,['nome','livello','esito']);
  form(id?'Scheda azienda · '+c.nome:'Nuovo cliente',[
-  {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Codice fiscale / Partita IVA',half:1},{k:'referente',l:'Referente',half:1},
-  {k:'indirizzo',l:'Sede legale',ph:'Via X, N - CAP Città (PR)'},{k:'up',l:'Unità produttiva',ph:'Vuoto = sede legale'},
-  {k:'uo',l:'Unità operativa',half:1,ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta',half:1},
-  {k:'ateco',l:'Codice ATECO e descrizione'},{k:'cps',l:'Classe primo soccorso',half:1,list:['A','B','C','B-C']},{k:'cai',l:'Classe antincendio',half:1,list:['Livello 1','Livello 2','Livello 3']},
+  {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'cf',l:'Codice fiscale',half:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente'},
+  {k:'indirizzo',l:'Sede legale',ph:'Via Industriale, 8 - 21019 Somma Lombardo (VA)',ind:1},{k:'up',l:'Unità produttiva',ph:'Vuoto = sede legale',ind:1},
+  {k:'uo',l:'Unità operativa',ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta nell’unità produttiva'},
+  {k:'ateco',l:'Codice ATECO 2025 (scrivi il codice o una parola e scegli dall’elenco)',ateco:1},{k:'cps',l:'Classe primo soccorso',t:'select',opts:[['','—'],['A','A'],['B','B'],['C','C']],half:1},{k:'cai',l:'Classe antincendio',t:'select',opts:[['','—'],['Livello 1','Livello 1'],['Livello 2','Livello 2'],['Livello 3','Livello 3']],half:1},
   {k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'tecnico',l:'Tecnico assegnato (decide la sede del registro)',t:'select',opts:[['','— nessuno —'],...tecOpts()]},
-  {k:'s2',t:'sez',l:'Figure della sicurezza'},{k:'dl',l:'Datore di lavoro',half:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro'},
-  {k:'rspp',l:'RSPP',half:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP',half:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1},
-  {k:'medico',l:'Medico competente',half:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1},{k:'rls_tel',l:'Telefono RLS',half:1},
+  {k:'s2',t:'sez',l:'Figure della sicurezza'},{k:'dl',l:'Datore di lavoro',half:1,nome:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro',nome:1},
+  {k:'rspp',l:'RSPP',half:1,nome:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP (via e civico)',via:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1,citta:1},
+  {k:'medico',l:'Medico competente',half:1,nome:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1,nome:1},{k:'rls_tel',l:'Telefono RLS',half:1},
   {k:'s3',t:'sez',l:'Addetti e formazione'},
-  {k:'addetti',l:'Addetti antincendio – uno per riga: Cognome Nome; telefono; qualifica; data nomina; formazione',t:'textarea',rows:3,ph:'Rossi Mario; 333 1234567; Operaio; 10/01/2026; 15/01/2026'},
-  {k:'addetti_ps',l:'Addetti primo soccorso – uno per riga: Cognome Nome; telefono',t:'textarea',rows:2,ph:'Bianchi Anna; 333 7654321'},
-  {k:'formazione',l:'Formazione ed esercitazioni antincendio – una per riga: Partecipante; livello; esito',t:'textarea',rows:2,ph:'Rossi Mario; Addetto antincendio livello 2; Formato'},
+  {k:'addetti',l:'Addetti antincendio',t:'righe',add:'Aggiungi addetto',cols:ADD_COLS},
+  {k:'addetti_ps',l:'Addetti primo soccorso',t:'righe',add:'Aggiungi addetto',cols:[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'}]},
+  {k:'formazione',l:'Formazione ed esercitazioni antincendio',t:'righe',add:'Aggiungi',cols:[{k:'nome',l:'Partecipante',cap:1,w:2,list:()=>[...document.querySelectorAll('#f_addetti [data-c=nome],#f_addetti_ps [data-c=nome]')].map(i=>i.value).filter(Boolean)},{k:'livello',l:'Corso',t:'select',opts:LIV_FORM,w:2},{k:'esito',l:'Esito',t:'select',opts:ESITI_FORM}]},
   {k:'s4',t:'sez',l:'Altro'},{k:'note',l:'Note',t:'textarea',rows:2}],v0,
   async v=>{const nid=id||uid(),base={},reg={...(c.registro||{})};let cambiato=false;
-   for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if((reg[k]||'')!==x)cambiato=true;reg[k]=x}}
-   if(id&&cambiato)reg.modificato=today();if((c.registro||{}).formazione!==reg.formazione&&reg.formazione)reg.formAgg=today();
+   v.indirizzo=normInd(v.indirizzo);v.up=normInd(v.up);v.rspp_via=normVia(v.rspp_via);v.ateco=atecoLab(v.ateco);v.nome=v.nome.trim();
+   for(const k of ['dl','resp','rspp','medico','rls'])v[k]=window.CF?CF.capName((v[k]||'').toLowerCase()):v[k];
+   for(const k of ['addetti','addetti_ps','formazione'])v[k]=(v[k]||[]).map(o=>({...o,nome:window.CF?CF.capName((o.nome||'').toLowerCase()):o.nome}));
+   const vec=c.registro||{};for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if(JSON.stringify(vec[k]??'')!==JSON.stringify(x))cambiato=true;reg[k]=x}}
+   if(id&&cambiato)reg.modificato=today();if(JSON.stringify(vec.formazione??'')!==JSON.stringify(reg.formazione)&&reg.formazione.length)reg.formAgg=today();
    const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(!id)location.hash='#cliente-'+nid},
   id?{wide:true,del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{wide:true})}
 function rappDati(id){const i=S.interventi[id],g=regG(i.clienteId);return REGISTRO.datiRapportino(i,{cliente:S.clienti[i.clienteId]||{},intest:{ragione:g.ragione,via:g.sl_via,cap:g.sl_cap},T:tipi(),numLab,OPS,esiti:ESL,cap:pid=>S.presidi[pid]?.car?.cap||'',tecnico:nm(i.tecnico),numero:numRapp(id)})}
@@ -620,6 +652,17 @@ async function salvaModifica(){const id=R.editId,old=S.interventi[id];if(!old){R
   R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Modifiche salvate');docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva modifiche'}}}
 addEventListener('hashchange',()=>{if(cur()!=='magazzino')magView='giac'});
+document.addEventListener('click',e=>{const a=e.target.closest('[data-rip-add]'),d=e.target.closest('[data-rip-del]');
+ if(a){const f=RIP[a.dataset.ripAdd];a.previousElementSibling&&a.parentNode.querySelector('.ripb').insertAdjacentHTML('beforeend',ripRiga(f));const r=a.parentNode.querySelector('.ripb').lastElementChild;r&&r.querySelector('input,select')?.focus()}
+ if(d)d.closest('.riprow').remove()});
+// partecipanti della formazione: propone gli addetti scritti nella scheda
+document.addEventListener('focusin',e=>{const t=e.target;if(t.getAttribute&&t.getAttribute('list')==='dl_formazione_nome'){const dl=document.getElementById('dl_formazione_nome');if(dl)dl.innerHTML=[...new Set([...document.querySelectorAll('#f_addetti [data-c=nome],#f_addetti_ps [data-c=nome]')].map(i=>i.value.trim()).filter(Boolean))].map(n=>`<option value="${esc(n)}">`).join('')}});
+document.addEventListener('focusout',e=>{const t=e.target;if(!t.matches)return;
+ if(t.matches('[data-cap],[data-nome]')&&window.CF)t.value=CF.capName(t.value.toLowerCase());
+ if(t.matches('[data-ind]'))t.value=normInd(t.value);
+ if(t.matches('[data-via]'))t.value=normVia(t.value);
+ if(t.matches('[data-citta]')&&window.CF)t.value=CF.capWords(t.value.trim().toLowerCase());
+ if(t.matches('[data-ateco]'))t.value=atecoLab(t.value)});
 async function mwInfo(){if(!window.SB)return;const{data,error}=await SB.storage.from(RG).list('_modelli');for(const k of ['rapportino',...SEDI.map(x=>'registro-'+x.toLowerCase())]){const e=$('#mw-'+k);if(!e)continue;const f=(data||[]).find(x=>x.name===k+'.docx');e.textContent=error?'Archivio non disponibile: esegui lo script 04_registro.sql':f?'Caricato il '+quando(f.updated_at||f.created_at):'Non caricato: si usa la versione impaginata nel browser'}}
 function mwUp(k){const i=$('#mwFile');i.value='';i.onchange=async()=>{const f=i.files[0];if(!f)return;if(!/\.docx$/i.test(f.name))return toast('Serve un file Word .docx');
  const{error}=await SB.storage.from(RG).upload('_modelli/'+k+'.docx',f,{upsert:true,contentType:DOCWORD.DOCX});DOCWORD.dimentica(k);toast(error?'Modello non caricato: '+error.message:'Modello caricato');mwInfo()};i.click()}
@@ -763,7 +806,7 @@ const ESL={conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostitu
 function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=='dismesso');
  const ints=Object.values(S.interventi).filter(i=>i.clienteId===cid).sort((a,b)=>a.data.localeCompare(b.data));
  const sl=[g.sl_via,g.sl_cap].filter(Boolean).join(', ');
- const dl=g.dl||'',add=righeTxt(g.addetti).map(([nome,tel,qualifica,nomina,form])=>({nome:nome||'',tel:tel||'',qualifica:qualifica||'',data_nomina:nomina||'',data_formazione:form||''}));
+ const dl=g.dl||'',add=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({nome:o.nome||'',tel:o.tel||'',qualifica:o.qualifica||'',data_nomina:dataIt(o.nomina),data_formazione:dataIt(o.form)}));
  // 5.3 interventi previsti: solo per i gruppi di presidi presenti
  const GR={estintore:['Estintori portatili',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Revisione','Secondo UNI 9994-1',1],['Collaudo','Secondo UNI 9994-1',1]]],
   idrante:['Idranti e naspi',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Manutenzione','Annuale',1],['Prova a pressione tubazioni','Quinquennale',1]]],
@@ -780,14 +823,14 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
  const nc=[];ints.forEach(i=>(i.righe||[]).filter(r=>r.esito==='non conforme').forEach(r=>nc.push(`${it(i.data)} – ${numTxt(r)} ${T[r.tipo]?.nome||''}${r.ubic?' ('+r.ubic+')':''}: ${r.note||'non conforme'}`)));
  const non_conformita=[...nc,...Array(Math.max(0,10-nc.length)).fill('')].map((testo,k)=>({n:k+1,testo}));
  return {ragione_sociale:g.ragione,sede_legale:sl,unita_produttiva:g.up||sl,intest_indirizzo:g.sl_via||'',intest_cap_citta:g.sl_cap||'',
-  data_emissione:it(regDate(cid).em),revisione:regDate(cid).rev?it(regDate(cid).rev):'-',codice_ateco:g.ateco||'',cf_piva:g.piva||'',classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
+  data_emissione:it(regDate(cid).em),revisione:regDate(cid).rev?it(regDate(cid).rev):'-',codice_ateco:g.ateco||'',cf_piva:[...new Set([S.clienti[cid]?.cf,g.piva].filter(Boolean))].join(' / '),classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
   unita_operativa:g.uo||g.ragione,attivita_uo:g.attivita||'',telefono:g.tel||'',email:g.email||'',
   datore_lavoro:dl,datore_lavoro_tel:g.dl_tel||'',responsabile_registro:g.resp||dl,
   rspp:g.rspp||'',rspp_tel:g.rspp_tel||'',rspp_indirizzo:g.rspp_via||'',rspp_cap:g.rspp_cap||'',rspp_citta:g.rspp_citta||'',
   medico:g.medico||'',medico_tel:g.medico_tel||'',rls:g.rls||'',rls_tel:g.rls_tel||'',
-  addetti_antincendio:add,addetti_ps:righeTxt(g.addetti_ps).map(([nome,tel])=>({nome:nome||'',tel:tel||''})),
+  addetti_antincendio:add,addetti_ps:aRighe(g.addetti_ps,['nome','tel']).map(o=>({nome:o.nome||'',tel:o.tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
-  formazione:righeTxt(g.formazione).map(([p,l,e],k)=>({n:k+1,partecipante:p||'',livello:l||'',esito:e||''})),data_formazione:g.formazione?it(g.formAgg||regDate(cid).em):'',
+  formazione:aRighe(g.formazione,['nome','livello','esito']).map((o,k)=>({n:k+1,partecipante:o.nome||'',livello:o.livello||'',esito:o.esito||''})),data_formazione:aRighe(g.formazione,['nome']).length?it(g.formAgg||regDate(cid).em):'',
   controlli,non_conformita,pagine:'§PAGINE§',tecnici:Object.fromEntries(Object.entries(S.interventi).filter(([,i])=>i.clienteId===cid).map(([id,i])=>[id,nm(i.tecnico)]))}}
 // Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
@@ -814,7 +857,7 @@ async function aggiornaRegistro(cid,quiet){if(!window.SB||mode!=='db')return;
 async function regApri(cid){const w=REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra del registro: consenti i popup per questo sito');
  try{if(window.SB&&(S.clienti[cid]?.registro||{}).pdf&&await DOCWORD.mostra(w,cid+'/registro.pdf',regNome(cid)))return;await REGISTRO.apri(w,regDati(cid),{titolo:regNome(cid),nota:'Registro antincendio · '+esc(cliN(cid))})}catch(e){try{w.close()}catch(_){}toast('Registro non disponibile: '+(e.message||e))}}
 const regNome=(cid)=>('Registro antincendio '+cliN(cid)).replace(/[^\p{L}\p{N} ._-]/gu,'').trim();
-function regMancano(g){return [['dl','datore di lavoro'],['sl_via','sede legale'],['rspp','RSPP'],['addetti','addetti antincendio']].filter(([k])=>!g[k]).map(x=>x[1])}
+function regMancano(g){return [['dl','datore di lavoro'],['sl_via','sede legale'],['rspp','RSPP'],['addetti','addetti antincendio']].filter(([k])=>!g[k]||(Array.isArray(g[k])&&!g[k].length)).map(x=>x[1])}
 function showReg(cid){const g=regG(cid),mm=regMancano(g);
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true"><h3>Registro antincendio · ${esc(cliN(cid))}</h3>
  <p id="rgSt" data-c="${esc(cid)}" style="margin:0 0 6px">${regBusy[cid]?'Aggiornamento in corso…':CONVERTI&&g.pdf?`PDF aggiornato il ${esc(quando(g.pdf))}${g.pagine?` · ${esc(g.pagine)} pagine (allegati esclusi)`:''}`:g.agg?`Aggiornato il ${esc(quando(g.agg))}`:'Si aggiornerà al prossimo rapportino.'}</p>
