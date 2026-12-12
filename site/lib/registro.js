@@ -227,6 +227,7 @@ p.toc .nn{display:inline-block}
         n: x.numLab(r), presidio: ((x.T[r.tipo] && x.T[r.tipo].nome) || r.tipo || '') + (cap ? ' ' + cap : ''), matricola: r.matricola || '—', ubicazione: r.ubic || '',
         operazioni: r.esito === 'sostituito' ? 'Sostituzione' : r.esito === 'rimosso' ? 'Rimozione' : (r.ops || []).map(k => x.OPS[k] || k).join(', '),
         esito: (x.esiti[r.esito] || r.esito || '') + (r.esito === 'non conforme' ? ' – fuori servizio' : ''),
+        scadenza: (() => { const t = x.T[r.tipo] || {}; if (!t.ctrl || r.esito === 'rimosso' || r.esito === 'sostituito' || !i.data) return ''; const [y, m] = i.data.split('-').map(Number); return it(new Date(Date.UTC(y, m - 1 + (+t.ctrl) + 1, 0)).toISOString().slice(0, 10)) })(),
         note: [r.note, r.nuovaMatr ? 'Nuovo presidio matr. ' + r.nuovaMatr : ''].filter(Boolean).join(' ') } }),
       note_blocco: i.note ? [{ testo: i.note }] : [],
     };
