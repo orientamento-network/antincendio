@@ -569,10 +569,10 @@ let ATECO=null;fetch('/ateco.json?v=1').then(r=>r.json()).then(a=>{ATECO=a;const
 const atecoOpts=()=>(ATECO||[]).map(([c,t])=>`<option value="${esc(c+' – '+t)}">`).join('');
 function atecoLab(v){v=String(v||'').trim();const m=/^(\d{2})[.\s]?(\d{2})[.\s]?(\d{2})/.exec(v);if(!m||!ATECO)return v;const c=m[1]+'.'+m[2]+'.'+m[3],x=ATECO.find(a=>a[0]===c);return x?c+' – '+x[1]:v}
 // elenchi della scheda azienda (righe da compilare)
-const ADD_COLS=[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'},{k:'qualifica',l:'Qualifica',list:()=>QUAL_LAV},{k:'nomina',l:'Data nomina',t:'date'},{k:'form',l:'Data formazione',t:'date'}];
-const QUAL_LAV=['Datore di lavoro','Preposto','Impiegato','Operaio','Magazziniere','Autista','Addetto vendite','Tecnico','Responsabile di reparto'];
 const LIV_FORM=['Corso addetto antincendio livello 1','Corso addetto antincendio livello 2','Corso addetto antincendio livello 3','Aggiornamento addetto antincendio livello 1','Aggiornamento addetto antincendio livello 2','Aggiornamento addetto antincendio livello 3','Esercitazione antincendio ed evacuazione'];
 const ESITI_FORM=['Formato','Aggiornato','Idoneo','Esercitazione svolta','Da formare'];
+const ADD_COLS=[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'},{k:'qualifica',l:'Qualifica',list:()=>QUAL_LAV},{k:'nomina',l:'Data nomina',t:'date'},{k:'livello',l:'Corso',t:'select',opts:LIV_FORM,w:2},{k:'form',l:'Data corso',t:'date'},{k:'esito',l:'Esito',t:'select',opts:ESITI_FORM}];
+const QUAL_LAV=['Datore di lavoro','Preposto','Impiegato','Operaio','Magazziniere','Autista','Addetto vendite','Tecnico','Responsabile di reparto'];
 // testo "uno per riga" dei dati salvati prima → righe
 const aRighe=(v,ks)=>Array.isArray(v)?v:righeTxt(v).map(a=>Object.fromEntries(ks.map((k,i)=>[k,a[i]||''])));
 const isoDa=s=>{const m=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(String(s||'').trim());return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s};
@@ -580,7 +580,7 @@ const dataIt=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?it(s):(s||'');
 // scheda azienda: anagrafica e dati del registro antincendio in un unico modulo
 const CLI_BASE=['nome','cf','piva','referente','indirizzo','tel','email','tecnico','note'];
 function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),...c};
- v0.addetti=aRighe(v0.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({...o,nomina:isoDa(o.nomina),form:isoDa(o.form)}));v0.addetti_ps=aRighe(v0.addetti_ps,['nome','tel']);v0.formazione=aRighe(v0.formazione,['nome','livello','esito']);
+ v0.addetti=aRighe(v0.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({...o,nomina:isoDa(o.nomina),form:isoDa(o.form)}));v0.addetti_ps=aRighe(v0.addetti_ps,['nome','tel']);{const fo=aRighe(v0.formazione,['nome','livello','esito']);for(const x of fo){const a=v0.addetti.find(o=>(o.nome||'').toLowerCase()===(x.nome||'').toLowerCase());if(a){a.livello=a.livello||x.livello;a.esito=a.esito||x.esito}else v0.addetti.push({nome:x.nome,livello:x.livello,esito:x.esito})}}
  form(id?'Scheda azienda · '+c.nome:'Nuovo cliente',[
   {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'cf',l:'Codice fiscale',half:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente'},
   {k:'indirizzo',l:'Sede legale',ph:'Via Industriale, 8 - 21019 Somma Lombardo (VA)',ind:1},{k:'up',l:'Unità produttiva',ph:'Vuoto = sede legale',ind:1},
@@ -590,17 +590,17 @@ function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),.
   {k:'s2',t:'sez',l:'Figure della sicurezza'},{k:'dl',l:'Datore di lavoro',half:1,nome:1},{k:'dl_tel',l:'Telefono datore di lavoro',half:1},{k:'resp',l:'Responsabile della tenuta del registro',ph:'Vuoto = datore di lavoro',nome:1},
   {k:'rspp',l:'RSPP',half:1,nome:1},{k:'rspp_tel',l:'Telefono RSPP',half:1},{k:'rspp_via',l:'Indirizzo RSPP (via e civico)',via:1},{k:'rspp_cap',l:'CAP RSPP',half:1},{k:'rspp_citta',l:'Città RSPP',half:1,citta:1},
   {k:'medico',l:'Medico competente',half:1,nome:1},{k:'medico_tel',l:'Telefono medico',half:1},{k:'rls',l:'RLS',half:1,nome:1},{k:'rls_tel',l:'Telefono RLS',half:1},
-  {k:'s3',t:'sez',l:'Addetti e formazione'},
+  {k:'s3',t:'sez',l:'Addetti (la loro formazione compila l’Allegato II del registro)'},
   {k:'addetti',l:'Addetti antincendio',t:'righe',add:'Aggiungi addetto',cols:ADD_COLS},
   {k:'addetti_ps',l:'Addetti primo soccorso',t:'righe',add:'Aggiungi addetto',cols:[{k:'nome',l:'Cognome e nome',cap:1,w:2},{k:'tel',l:'Telefono',t:'tel'}]},
-  {k:'formazione',l:'Formazione ed esercitazioni antincendio',t:'righe',add:'Aggiungi',cols:[{k:'nome',l:'Partecipante',cap:1,w:2,list:()=>[...document.querySelectorAll('#f_addetti [data-c=nome],#f_addetti_ps [data-c=nome]')].map(i=>i.value).filter(Boolean)},{k:'livello',l:'Corso',t:'select',opts:LIV_FORM,w:2},{k:'esito',l:'Esito',t:'select',opts:ESITI_FORM}]},
+
   {k:'s4',t:'sez',l:'Altro'},{k:'note',l:'Note',t:'textarea',rows:2}],v0,
   async v=>{const nid=id||uid(),base={},reg={...(c.registro||{})};let cambiato=false;
    v.indirizzo=normInd(v.indirizzo);v.up=normInd(v.up);v.rspp_via=normVia(v.rspp_via);v.ateco=atecoLab(v.ateco);v.nome=v.nome.trim();
    for(const k of ['dl','resp','rspp','medico','rls'])v[k]=window.CF?CF.capName((v[k]||'').toLowerCase()):v[k];
-   for(const k of ['addetti','addetti_ps','formazione'])v[k]=(v[k]||[]).map(o=>({...o,nome:window.CF?CF.capName((o.nome||'').toLowerCase()):o.nome}));
+   v.formazione=[];for(const k of ['addetti','addetti_ps'])v[k]=(v[k]||[]).map(o=>({...o,nome:window.CF?CF.capName((o.nome||'').toLowerCase()):o.nome}));
    const vec=c.registro||{};for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if(JSON.stringify(vec[k]??'')!==JSON.stringify(x))cambiato=true;reg[k]=x}}
-   if(id&&cambiato)reg.modificato=today();if(JSON.stringify(vec.formazione??'')!==JSON.stringify(reg.formazione)&&reg.formazione.length)reg.formAgg=today();
+   if(id&&cambiato)reg.modificato=today();if(JSON.stringify(aRighe(vec.addetti,['nome','tel','qualifica','nomina','form']).map(o=>[o.nome,o.livello,o.form,o.esito]))!==JSON.stringify(reg.addetti.map(o=>[o.nome,o.livello,o.form,o.esito])))reg.formAgg=today();
    const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(!id)location.hash='#cliente-'+nid},
   id?{wide:true,del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{wide:true})}
 function rappDati(id){const i=S.interventi[id],g=regG(i.clienteId);return REGISTRO.datiRapportino(i,{cliente:S.clienti[i.clienteId]||{},intest:{ragione:g.ragione,via:g.sl_via,cap:g.sl_cap},T:tipi(),numLab,OPS,esiti:ESL,cap:pid=>S.presidi[pid]?.car?.cap||'',tecnico:nm(i.tecnico),numero:numRapp(id)})}
@@ -830,7 +830,7 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
   medico:g.medico||'',medico_tel:g.medico_tel||'',rls:g.rls||'',rls_tel:g.rls_tel||'',
   addetti_antincendio:add,addetti_ps:aRighe(g.addetti_ps,['nome','tel']).map(o=>({nome:o.nome||'',tel:o.tel||''})),
   interventi,ditte:[{n:1,data:ints[0]?it(ints[0].data):'',oggetto:'Installazione e manutenzione dei presidi antincendio',referente:tec.join(', '),ditta:DITTA}],
-  formazione:aRighe(g.formazione,['nome','livello','esito']).map((o,k)=>({n:k+1,partecipante:o.nome||'',livello:o.livello||'',esito:o.esito||''})),data_formazione:aRighe(g.formazione,['nome']).length?it(g.formAgg||regDate(cid).em):'',
+  formazione:(()=>{const ad=aRighe(g.addetti,['nome','tel','qualifica','nomina','form']).filter(o=>o.livello||o.esito);const vf=aRighe(g.formazione,['nome','livello','esito']).filter(o=>!ad.some(a=>(a.nome||'').toLowerCase()===(o.nome||'').toLowerCase()));return [...ad,...vf].map((o,k)=>({n:k+1,partecipante:o.nome||'',livello:(o.livello||'')+(o.form?' del '+dataIt(o.form):''),esito:o.esito||''}))})(),data_formazione:aRighe(g.addetti,['nome']).some(o=>o.livello||o.esito)||aRighe(g.formazione,['nome']).length?it(g.formAgg||regDate(cid).em):'',
   controlli,non_conformita,pagine:'§PAGINE§',tecnici:Object.fromEntries(Object.entries(S.interventi).filter(([,i])=>i.clienteId===cid).map(([id,i])=>[id,nm(i.tecnico)]))}}
 // Copia dei dati per l'area cliente (il cliente non vede i nomi dei tecnici): registri/<cliente>/dati.json
 const regBusy={},regAgain={};
