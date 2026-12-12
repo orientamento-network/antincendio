@@ -159,7 +159,16 @@
     ricarica('_profili'); ricarica('utenti');
     return j;
   }
+  // avviso per mail: articoli di un magazzino sotto scorta o esauriti (funzione "avvisi")
+  async function avviso(body) {
+    const { data: s } = await SB.auth.getSession();
+    const r = await fetch(SB_URL + '/functions/v1/avvisi', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s.session && s.session.access_token) }, body: JSON.stringify(body) });
+    let j = {}; try { j = await r.json() } catch (_) {}
+    if (!r.ok || j.error) throw new Error(j.error || 'Mail non inviata');
+    return j;
+  }
   window.SBX = {
+    avviso,
     get me() { return ME },
     invita: (email, ruolo, cliente_id, nome) => funzione({ azione: 'invita', email, ruolo, cliente_id, nome }),
     reinvia: (email, ruolo, cliente_id) => funzione({ azione: 'reinvia', email, ruolo, cliente_id }),
