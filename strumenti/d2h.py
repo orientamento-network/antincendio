@@ -262,7 +262,7 @@ def runs_html(p, pP, pR, ctx):
                     elif ft == 'separate':
                         ins = field[-1].strip().split() if field else []
                         if ins and ins[0] in ('PAGE', 'NUMPAGES'):
-                            out.append('<span class="f-%s"></span>' % ins[0].lower()); skip_field = True
+                            out.append('<span class="f-%s %s"></span>' % (ins[0].lower(), cls(rcss(r)))); skip_field = True
                     elif ft == 'end':
                         if field: field.pop()
                         skip_field = False

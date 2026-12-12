@@ -22,7 +22,9 @@ body{background:#e9ecef;-webkit-print-color-adjust:exact;print-color-adjust:exac
 .hd p,.ft p,.bd p{orphans:1;widows:1}
 p{margin:0}
 table.wt{border-collapse:collapse;table-layout:fixed}
-table.wt td{word-wrap:break-word;overflow-wrap:anywhere}
+table.wt td{word-wrap:break-word;overflow-wrap:break-word}
+tr.lr>td{padding-left:3pt!important;padding-right:3pt!important}
+tr.lr>td:first-child{white-space:nowrap}
 .tab{display:inline-block;width:1.2em}
 p.toc{display:flex;align-items:baseline}
 p.toc .tt{flex:0 1 auto}
@@ -49,7 +51,7 @@ p.toc .nn{display:inline-block}
     for (const el of loops) {
       const lista = Array.isArray(dati[el.dataset.loop]) ? dati[el.dataset.loop] : [];
       for (const item of lista) {
-        const c = el.cloneNode(true); c.removeAttribute('data-loop');
+        const c = el.cloneNode(true); c.removeAttribute('data-loop'); if (c.tagName === 'TR') c.classList.add('lr');
         compila(c, Object.assign({}, dati, item));
         if (el.tagName === 'DIV') { while (c.firstChild) el.parentNode.insertBefore(c.firstChild, el) }
         else el.parentNode.insertBefore(c, el);
@@ -128,6 +130,8 @@ p.toc .nn{display:inline-block}
     function tabella(t) {
       const righe = [...t.rows], testa = [];
       for (const r of righe) { if (r.dataset.h) testa.push(r); else break }
+      // tabelle con righe ripetute: l'intestazione sopra la prima riga si ripete anche sulle pagine dopo
+      if (!testa.length && righe.some(r => r.classList.contains('lr'))) for (const r of righe) { if (r.classList.contains('lr')) break; testa.push(r) }
       const corpo = righe.slice(testa.length);
       let tb = t.tBodies[0] || t; const inizio = t;
       corpo.forEach(r => r.remove());
@@ -199,6 +203,15 @@ p.toc .nn{display:inline-block}
       const hd = p.pg.querySelector('.hd'), ft = p.pg.querySelector('.ft');
       hd.appendChild(T(hk)); ft.appendChild(T(fk));
       compila(hd, dati); compila(ft, dati);
+      // piè di pagina: testo a sinistra, "Pagina X di Y" allineato a destra (come la tabulazione di Word), senza sforare
+      for (const q of ft.querySelectorAll('p')) {
+        const tabs = q.querySelectorAll('.tab'); if (!tabs.length) continue;
+        const ultimo = tabs[tabs.length - 1], sx = d.createElement('span'), dx = d.createElement('span');
+        let dopo = false;
+        for (const n of [...q.childNodes]) { if (n === ultimo) { dopo = true; n.remove(); continue } if (n.classList && n.classList.contains('tab')) { n.remove(); continue } (dopo ? dx : sx).appendChild(n) }
+        sx.style.cssText = 'flex:1 1 auto;min-width:0;text-align:left'; dx.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding-left:8pt';
+        q.append(sx, dx); q.style.display = 'flex'; q.style.alignItems = 'baseline'; q.style.textIndent = '0';
+      }
       ft.querySelectorAll('.f-page').forEach(e => e.textContent = p.n);
       ft.querySelectorAll('.f-numpages').forEach(e => e.textContent = tot);
     }
@@ -215,7 +228,7 @@ p.toc .nn{display:inline-block}
   }
   // i = intervento; x = { cliente, intest:{via,cap}, T (tipi), numLab, OPS, esiti, cap(pid), tecnico }
   function datiRapportino(i, x) {
-    const rr = (i.righe || []).slice().sort((a, b) => String(a.num || '').localeCompare(String(b.num || ''), undefined, { numeric: true }));
+    const rr = (i.righe || []).slice().sort((a, b) => String(x.numLab(a)).localeCompare(String(x.numLab(b)), undefined, { numeric: true }));
     const n = k => rr.filter(r => r.esito === k).length, c = x.cliente || {};
     const it = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : '';
     const rie = [n('conforme') + ' conformi', n('non conforme') + ' non conformi', n('sostituito') && n('sostituito') + ' sostituiti', n('rimosso') && n('rimosso') + ' rimossi'].filter(Boolean).join(', ');
