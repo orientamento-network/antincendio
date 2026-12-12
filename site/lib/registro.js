@@ -35,7 +35,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=4').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=5').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -183,13 +183,15 @@ p.toc .nn{display:inline-block}
       cur.bd.appendChild(node);
       if (sta()) continue;
       if (node.tagName === 'TABLE') { tabella(node); continue }
+      if (node.tagName === 'P' && !node.textContent.replace(/[\s\u200b]/g, '') && !node.querySelector('img')) { node.remove(); continue }
       if (dividi(node)) continue;
       if (node.parentNode) node.remove();
       if (vuota()) { cur.bd.appendChild(node); continue }
       sposta(node);
     }
     // pagine vuote in coda (es. interruzione finale)
-    while (pagine.length > 1 && !pagine[pagine.length - 1].bd.textContent.trim() && !pagine[pagine.length - 1].bd.querySelector('img')) { pagine.pop().pg.remove() }
+    const vuoto = el => !el.textContent.replace(/[\s\u200b]/g, '') && !el.querySelector('img,table');
+    while (pagine.length > 1 && vuoto(pagine[pagine.length - 1].bd)) { pagine.pop().pg.remove() }
     const tot = pagine.length;
     // pagine del registro esclusi gli allegati (per il verbale)
     let pa = 0, pv = 0;
@@ -207,9 +209,12 @@ p.toc .nn{display:inline-block}
       for (const q of ft.querySelectorAll('p')) {
         const tabs = q.querySelectorAll('.tab'); if (!tabs.length) continue;
         const ultimo = tabs[tabs.length - 1], sx = d.createElement('span'), dx = d.createElement('span');
-        let dopo = false;
-        for (const n of [...q.childNodes]) { if (n === ultimo) { dopo = true; n.remove(); continue } if (n.classList && n.classList.contains('tab')) { n.remove(); continue } (dopo ? dx : sx).appendChild(n) }
-        sx.style.cssText = 'flex:1 1 auto;min-width:0;text-align:left'; dx.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding-left:8pt';
+        let dopo = false, rientro = 0, inizio = true;
+        for (const n of [...q.childNodes]) {
+          // tabulazioni prima del testo = rientro (tabulazione predefinita di Word: 1,25 cm), come nel Word
+          if (inizio && n !== ultimo && n.classList && n.classList.contains('tab')) { rientro += 12.5; n.remove(); continue }
+          if (n.textContent.trim()) inizio = false; if (n === ultimo) { dopo = true; n.remove(); continue } if (n.classList && n.classList.contains('tab')) { n.remove(); continue } (dopo ? dx : sx).appendChild(n) }
+        sx.style.cssText = 'flex:1 1 auto;min-width:0;text-align:left;padding-left:' + rientro + 'mm'; dx.style.cssText = 'flex:0 0 auto;white-space:nowrap;padding-left:8pt';
         q.append(sx, dx); q.style.display = 'flex'; q.style.alignItems = 'baseline'; q.style.textIndent = '0';
       }
       ft.querySelectorAll('.f-page').forEach(e => e.textContent = p.n);
