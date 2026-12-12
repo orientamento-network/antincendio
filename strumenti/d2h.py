@@ -1,6 +1,6 @@
 # Converte il modello Word del registro in un modello HTML con la stessa formattazione.
 # Uso: python3 d2h.py <cartella docx estratta> <file html di uscita>
-import sys, re, html, json
+import sys, re, html, json, os
 from lxml import etree
 W = '{http://schemas.openxmlformats.org/wordprocessingml/2006/main}'
 R = '{http://schemas.openxmlformats.org/officeDocument/2006/relationships}'
@@ -466,11 +466,19 @@ doc = ''.join(parts)
 doc = re.sub(r'(\x01TOC\x01)+', '<div id="toc"></div>', doc)
 
 def hf(name):
+    if not os.path.exists(f'{SRC}/word/{name}'): name = {'header3.xml': 'header1.xml', 'header4.xml': 'header2.xml', 'footer3.xml': 'footer1.xml', 'footer4.xml': 'footer2.xml'}.get(name, name)
     root = X(name); counters.clear()
     return ''.join(block(e, {'hf': 1}) for e in root if e.tag in (W + 'p', W + 'tbl'))
 hdr = {k: hf(f) for k, f in (('h_even', 'header1.xml'), ('h_odd', 'header2.xml'), ('h2_even', 'header3.xml'), ('h2_odd', 'header4.xml'),
                               ('f_even', 'footer1.xml'), ('f_odd', 'footer2.xml'), ('f2_even', 'footer3.xml'), ('f2_odd', 'footer4.xml'))}
 toc = ctx.get('toc_style', {})
+# unisce gli spezzoni di testo con lo stesso stile (Word spezza le parole, anche i segnaposto)
+def unisci(h):
+    p = None
+    while p != h:
+        p = h; h = re.sub(r'<span class="(c\d+)">([^<]*)</span><span class="\1">', r'<span class="\1">\2', h)
+    return h
+doc = unisci(doc); hdr = {k: unisci(v) for k, v in hdr.items()}
 css = '\n'.join(f'.{v}{{{k}}}' for k, v in classes.items())
 with open(OUT, 'w') as f:
     f.write('<!-- generato da d2h.py dal modello Word: non modificare a mano -->\n')
