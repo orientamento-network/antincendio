@@ -350,8 +350,8 @@ const cliOpts=(blank)=>[...(blank?[['','— scegli il cliente —']]:[]),...Obje
 const tecOpts=()=>{const ids=new Set([...Object.keys(S.utenti),me.id].filter(Boolean));return [...ids].map(i=>[i,nm(i)])};
 
 /* ---------- navigazione ---------- */
-const NAV={ufficio:[['cruscotto','Dashboard'],['clienti','Clienti'],['agenda','Agenda'],['magazzino','Magazzino'],['rapportino','Rapportino'],['interventi','Interventi'],['richieste','Richieste'],['analisi','Analisi'],['impostazioni','Impostazioni']],
- tecnico:[['oggi','Le mie visite'],['rapportino','Rapportino'],['clienti','Clienti'],['magazzino','Magazzino'],['interventi','I miei interventi']]};
+const NAV={ufficio:[['cruscotto','Dashboard'],['clienti','Clienti'],['agenda','Agenda'],['magazzino','Magazzino'],['interventi','Rapportini'],['richieste','Richieste'],['analisi','Analisi'],['impostazioni','Impostazioni']],
+ tecnico:[['oggi','Le mie visite'],['interventi','I miei rapportini'],['clienti','Clienti'],['magazzino','Magazzino']]};
 function cur(){const h=location.hash.slice(1);return h||(uff()?'cruscotto':'oggi')}
 const EASE='cubic-bezier(.22,1,.36,1)';let INDP=null;const SEGP={};
 function segTo(c,a){const ind=c.querySelector(':scope>.ind2');if(!ind||!a)return;const t=[a.offsetLeft,a.offsetTop,a.offsetWidth,a.offsetHeight],pv=SEGP[c.dataset.seg];
@@ -372,13 +372,13 @@ function render(){
  pending=false;let v=cur(),base=v.split('-')[0];if(!uff()&&['cruscotto','agenda','impostazioni','analisi'].includes(base)){v=base='oggi'}
  {const nv=$('#nav'),key=role()+'|'+NAV[role()].map(x=>x[0]).join();if(nv.dataset.key!==key){nv.dataset.key=key;nv.innerHTML='<span class="ind" aria-hidden="true"></span>'+NAV[role()].map(([k,l])=>`<a href="#${k}" data-k="${k}">${l}${k==='richieste'?'<span class="nb" hidden></span>':''}</a>`).join('')}
   {const nb=nv.querySelector('.nb'),n=Object.values(S.richieste).filter(r=>r.stato==='nuova').length;if(nb){nb.textContent=n;nb.hidden=!n}}
-  nv.querySelectorAll(':scope>a').forEach(x=>{const on=base===x.dataset.k||(x.dataset.k==='clienti'&&base==='cliente');x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});requestAnimationFrame(()=>indTo(nv,nv.querySelector(':scope>a.on'),true))}
+  nv.querySelectorAll(':scope>a').forEach(x=>{const on=base===x.dataset.k||(x.dataset.k==='clienti'&&base==='cliente')||(x.dataset.k==='interventi'&&base==='rapportino');x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});requestAnimationFrame(()=>indTo(nv,nv.querySelector(':scope>a.on'),true))}
  $('#who').innerHTML=window.SBX&&SBX.me?`<a class="acc${base==='account'?' on':''}" href="#account" title="Il mio account"><i>${esc(iniz(SBX.me.nome||SBX.me.email))}</i><span>${esc(SBX.me.nome||SBX.me.email)}</span></a>`:'';
  const y=scrollY;
  MAIN.innerHTML=base==='cliente'?vCliente(v.slice(8)):(VIEWS[base]||VIEWS[uff()?'cruscotto':'oggi'])();
  MAIN.querySelectorAll('[data-seg]').forEach(c=>segTo(c,c.querySelector(':scope>button.on')));
- {const lab=(NAV[role()].find(([k])=>k===base)||[,''])[1];document.title=(base==='cliente'?(cliN(v.slice(8))||'Cliente')+' · Clienti':lab||(base==='account'?'Il mio account':'Antincendio'))+' · Sicurtech'}
- {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||(base==='account'?'Account':'Antincendio'))}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
+ {const lab=(NAV[role()].find(([k])=>k===base)||[,''])[1];document.title=(base==='cliente'?(cliN(v.slice(8))||'Cliente')+' · Clienti':base==='rapportino'?(R&&R.editId?'Modifica rapportino':'Nuovo rapportino')+' · Rapportini':lab||(base==='account'?'Il mio account':'Antincendio'))+' · Sicurtech'}
+ {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente')||(k==='interventi'&&base==='rapportino'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||(base==='account'?'Account':'Antincendio'))}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
  scrollTo(0,y);
 }
 MAIN.addEventListener('focusout',()=>setTimeout(()=>{if(pending&&!MAIN.contains(document.activeElement))render()},0));
@@ -466,7 +466,7 @@ function vCliente(id){const c=S.clienti[id];if(!c)return `<div class="card empty
  ${shown.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Ult. controllo</th><th>Prossimo controllo</th><th>Revisione</th><th>Collaudo / prova</th><th>Stato</th></tr></thead><tbody>${shown.map(p=>{const s=Object.fromEntries(scad(p).map(x=>[x.k,x]));const w=p.stato==='dismesso'?null:worst(p);
   return `<tr class="click" data-a="p-edit" data-id="${p.id}"><td class="nw"><b>${esc(numLab(p))}</b></td><td>${esc(T[p.tipo]?.nome||p.tipo)}<small>${esc([presDescr(p),p.matricola&&'matr. '+p.matricola].filter(Boolean).join(' · '))}</small></td><td>${esc(p.ubic||'')}</td><td class="nw">${it(p.ult?.ctrl)}</td><td>${dueTxt(s.ctrl)}</td><td>${T[p.tipo]?.rev?dueTxt(s.rev):'<span class="mut">n/a</span>'}</td><td>${s.coll?dueTxt(s.coll):s.prova?dueTxt(s.prova):'<span class="mut">n/a</span>'}</td><td>${w?chip(w):chip('nd','Dismesso '+it(p.dismesso))}</td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nessun presidio in questa vista.</p>'}</div>
  ${accCliente(id)}
- <div class="card"><h3>Interventi</h3>${ints.length?intTable(ints,false):'<p class="empty">Nessun intervento registrato.</p>'}</div>`}
+ <div class="card"><h3>Rapportini</h3>${ints.length?intTable(ints,false):'<p class="empty">Nessun rapportino registrato.</p>'}</div>`}
 function intTable(ints,showCli){return `<table class="t stack"><thead><tr><th>Data</th>${showCli?'<th>Cliente</th>':''}<th>Tipo</th><th>Tecnico</th><th class="cen">Presidi</th><th>Esito</th>${uff()?'<th class="num">Importo</th>':''}</tr></thead><tbody>${ints.map(([id,i])=>{const nc=(i.righe||[]).filter(r=>r.esito==='non conforme').length,so=(i.righe||[]).filter(r=>r.esito==='sostituito').length,rm=(i.righe||[]).filter(r=>r.esito==='rimosso').length;
  return `<tr class="click" data-a="int" data-id="${id}"><td class="nw">${it(i.data)}</td>${showCli?`<td><b>${esc(cliN(i.clienteId))}</b></td>`:''}<td>${esc(i.tipo)}</td><td>${esc(nm(i.tecnico))}</td><td class="cen" data-l="Presidi">${(i.righe||[]).length}</td><td class="esi">${nc?chip('sc',nc+(nc===1?' non conforme':' non conformi')):''} ${so?chip('vic',so+(so===1?' sostituito':' sostituiti')):''} ${rm?chip('nd',rm+(rm===1?' rimosso':' rimossi')):''} ${!nc&&!so&&!rm?chip('ok','Tutti conformi'):''}${i.mail?' '+chip('nd','✉ inviata'):''}</td>${uff()?`<td class="num">${eur(i.importo)}</td>`:''}</tr>`}).join('')}</tbody></table>`}
 
@@ -517,8 +517,8 @@ function vInterventi(){const all=Object.entries(S.interventi).filter(([,i])=>uff
  const sel=(k,lab,opts)=>`<label class="fl fi" for="fi_${k}"><span>${lab}</span><select id="fi_${k}" data-fi="${k}">${opts.map(([v,t])=>`<option value="${esc(v)}"${fI[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select></label>`;
  const y=new Date().getFullYear(),t=today(),mStart=t.slice(0,8)+'01',m3=fd(new Date(pd(t).getFullYear(),pd(t).getMonth()-2,1));
  const QP=[['mese','Questo mese',mStart,t],['3m','Ultimi 3 mesi',m3,t],['anno',"Quest'anno",y+'-01-01',y+'-12-31'],['prec','Anno scorso',(y-1)+'-01-01',(y-1)+'-12-31']];
- if(!all.length)return `<div class="head"><div><h1>${uff()?'Interventi':'I miei interventi'}</h1></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div><div class="card"><p class="empty">Nessun intervento registrato.</p></div>`;
- return `<div class="head"><div><h1>${uff()?'Interventi':'I miei interventi'}</h1><p class="mut">${act?`${l.length} di ${all.length} rapportini`:`${all.length} rapportini`}${uff()&&l.length?' · '+eur(tot):''}</p></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>
+ if(!all.length)return `<div class="head"><div><h1>${uff()?'Rapportini':'I miei rapportini'}</h1></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>${inCorso()}<div class="card"><p class="empty">Nessun rapportino registrato.</p></div>`;
+ return `<div class="head"><div><h1>${uff()?'Rapportini':'I miei rapportini'}</h1><p class="mut">${act?`${l.length} di ${all.length} rapportini`:`${all.length} rapportini`}${uff()&&l.length?' · '+eur(tot):''}</p></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>${inCorso()}
  <div class="card"><div class="fbar"><label class="fl fi fq" for="qi"><span>Cerca</span><input id="qi" type="search" value="${esc(fI.q)}" placeholder="Cliente, indirizzo, matricola, note…"></label>
  ${sel('cli','Cliente',[['','Tutti i clienti'],...cliOpts()])}
  ${uff()?sel('tec','Tecnico',[['','Tutti i tecnici'],...tecOpts()]):''}
@@ -590,6 +590,8 @@ async function salvaModifica(){const id=R.editId,old=S.interventi[id];if(!old){R
    if(ch)await put('presidi',pid,p)}
   R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Modifiche salvate');aggiornaRegistro(doc.clienteId,true);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva modifiche'}}}
+function inCorso(){if(!R||!R.clienteId||!R.righe)return '';const n=Object.values(R.righe).filter(r=>r.esito).length;if(!R.editId&&!n)return '';
+ return `<div class="card" style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;border-left:4px solid var(--red)"><div style="flex:1;min-width:220px"><b>${R.editId?'Modifica di un rapportino non ancora salvata':'Rapportino in corso'}</b><p class="mut" style="margin:2px 0 0">${esc(cliN(R.clienteId))}${n?` · ${n} ${n===1?'presidio compilato':'presidi compilati'}`:''}</p></div><a class="b" href="#rapportino" style="text-decoration:none">Riprendi</a></div>`}
 function startRapp(cid,agId){if(R&&R.clienteId&&Object.values(R.righe).some(r=>r.esito)&&R.clienteId!==cid){toast('Hai un rapportino in corso: salvalo o annullalo prima.');location.hash='#rapportino';return}
  R={clienteId:cid||'',data:today(),tipo:TIPI_INT[0],righe:{},firm:'',note:'',agendaId:agId||'',tecnico:me.id};prefill();saveDraft();
  if(location.hash==='#rapportino')render();else location.hash='#rapportino'}
@@ -614,7 +616,7 @@ function vRapportino(){
  if(R.editId&&!ED){R=null;clearDraft();return '<p class="empty">Questo rapportino non esiste più.</p>'}
  for(const p of ps)if(!R.righe[p.id])R.righe[p.id]={esito:'',ops:{ctrl:true},note:'',nm:''};
  const fatti=ps.filter(p=>R.righe[p.id].esito).length;
- const head=`<div class="head"><div><h1>${ED?'Modifica rapportino':'Rapportino d’intervento'}</h1><p class="mut">${ED?`Rapportino del ${it(ED.data)} · ${esc(cliN(ED.clienteId))}. Salvando, le date sui presidi si aggiornano di conseguenza.`:'Indica l’esito di ogni presidio verificato; le date sui presidi si aggiornano al salvataggio.'}</p></div></div>
+ const head=`<p style="margin:0 0 8px"><a href="#interventi">← Rapportini</a></p><div class="head"><div><h1>${ED?'Modifica rapportino':'Nuovo rapportino'}</h1><p class="mut">${ED?`Rapportino del ${it(ED.data)} · ${esc(cliN(ED.clienteId))}. Salvando, le date sui presidi si aggiornano di conseguenza.`:'Indica l’esito di ogni presidio verificato; le date sui presidi si aggiornano al salvataggio.'}</p></div></div>
  <div class="card"><div class="frow"><label class="fl" for="rC"><span>Cliente&nbsp;*</span><select id="rC" data-r="clienteId"${ED?' disabled':''}>${cliOpts(1).map(([a,b])=>`<option value="${esc(a)}"${a===R.clienteId?' selected':''}>${esc(b)}</option>`).join('')}</select></label>
  <label class="fl" for="rD"><span>Data</span><input id="rD" type="date" data-r="data" value="${esc(R.data)}"></label>
  <label class="fl" for="rT"><span>Tipo di intervento</span><select id="rT" data-r="tipo">${TIPI_INT.map(x=>`<option${x===R.tipo?' selected':''}>${esc(x)}</option>`).join('')}</select></label>
