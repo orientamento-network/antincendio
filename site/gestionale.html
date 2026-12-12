@@ -929,7 +929,7 @@ function demo(){const T=pd(today()),back=m=>fd(new Date(T.getFullYear(),T.getMon
   ['base-021',5,[[-2,'uscita',3,'Installazione presso cliente','demo-c2']]],
   ['base-050',40,[]]];
  out.catalogo={};CAT_BASE.forEach(([id,cat,codice,nome,um])=>out.catalogo[id]={cat,codice,nome,um,creato:today()});
- AR.forEach(([kid,ini,mv],i)=>{const aid='demo-art'+i,[,cat,codice,nome,um]=CAT_BASE.find(x=>x[0]===kid);out.articoli[aid]={codice,nome,cat,um,catId:kid,fornitoreId:i<3?'demo-f0':'demo-f1',note:'',demo:true};
+ AR.forEach(([kid,ini,mv],i)=>{const aid='demo-art'+i,[,cat,codice,nome,um]=CAT_BASE.find(x=>x[0]===kid);out.catalogo[kid].fornitoreId=i<3?'demo-f0':'demo-f1';out.articoli[aid]={codice,nome,cat,um,catId:kid,fornitoreId:i<3?'demo-f0':'demo-f1',note:'',demo:true};
   out.movimenti['demo-mv'+i+'-0']={articoloId:aid,tipo:'iniziale',qta:ini,delta:ini,data:back(4),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:tec,creato:'',demo:true};
   mv.forEach(([m,tp,q,c,cl],j)=>{out.movimenti['demo-mv'+i+'-'+(j+1)]={articoloId:aid,tipo:tp,qta:q,delta:tp==='uscita'?-q:q,data:m===0?today():back(-m).slice(0,8)+pad(Math.min(28,3+j*7)),causale:c,clienteId:cl,rif:tp==='entrata'?'DDT 1'+i+j:'',note:'',utente:tec,creato:'',demo:true}})});
  return out}
@@ -1111,7 +1111,8 @@ const CAUS=['Acquisto da fornitore','Reso da cliente','Rientro da manutenzione',
 const fq=n=>(+n||0).toLocaleString('it-IT',{maximumFractionDigits:2});
 const pq=s=>parseFloat(String(s||'').replace(',','.'));
 function giac(){const g={};for(const m of Object.values(S.movimenti))g[m.articoloId]=(g[m.articoloId]||0)+(+m.delta||0);return g}
-const fornN=a=>(a.fornitoreId&&S.fornitori[a.fornitoreId]?.nome)||a.forn||'';
+const fornId=a=>(a&&a.catId&&S.catalogo[a.catId]?.fornitoreId)||(a&&a.fornitoreId)||'';
+const fornN=a=>(fornId(a)&&S.fornitori[fornId(a)]?.nome)||a.forn||'';
 const fornOpts=()=>[['','— nessuno —'],...Object.entries(S.fornitori).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,f])=>[i,f.nome])];
 const mvChip=m=>m.delta>0?`<span class="nw" style="color:var(--ok);font-weight:700">+${fq(m.delta)}</span>`:m.delta<0?`<span class="nw" style="color:var(--sc);font-weight:700">−${fq(-m.delta)}</span>`:'<span class="mut">0</span>';
 // aggiorna i dati del magazzino: ogni articolo è collegato al suo articolo del catalogo e ne prende codice, nome, categoria e unità.
@@ -1122,8 +1123,9 @@ async function magSync(){if(magSyncOk||magSyncing||!uff()||!Object.keys(S.artico
  try{for(const [aid,a] of Object.entries(S.articoli)){let kid=a.catId&&S.catalogo[a.catId]?a.catId:'';
    if(!kid){const lk=catLinked();const m=Object.entries(S.catalogo).find(([i,x])=>!lk[i]&&((a.codice&&norm(x.codice)===norm(a.codice))||norm(x.nome)===norm(a.nome)));
     if(m)kid=m[0];else{kid=uid();await put('catalogo',kid,{cat:catOf(a),codice:a.codice||'',nome:a.nome||'',um:a.um||'pz',creato:today()});S.catalogo[kid]={cat:catOf(a),codice:a.codice||'',nome:a.nome||'',um:a.um||'pz'}}}
-   const x=S.catalogo[kid],d={...a,catId:kid,nome:x.nome,codice:x.codice||'',cat:x.cat,um:x.um||'pz'};
-   if(['catId','nome','codice','cat','um'].some(k=>(a[k]||'')!==(d[k]||''))){await put('articoli',aid,d);S.articoli[aid]=d;n++}}
+   let x=S.catalogo[kid];if(!x.fornitoreId&&a.fornitoreId){x={...x,fornitoreId:a.fornitoreId};await put('catalogo',kid,x);S.catalogo[kid]=x}
+   const d={...a,catId:kid,nome:x.nome,codice:x.codice||'',cat:x.cat,um:x.um||'pz',fornitoreId:x.fornitoreId||''};
+   if(['catId','nome','codice','cat','um','fornitoreId'].some(k=>(a[k]||'')!==(d[k]||''))){await put('articoli',aid,d);S.articoli[aid]=d;n++}}
   magSyncOk=true;if(n)toast(n+(n===1?' articolo del magazzino allineato':' articoli del magazzino allineati')+' al catalogo')}catch(e){}magSyncing=false}
 function vMagazzino(){setTimeout(magSync,0);const g=giac(),arts=Object.entries(S.articoli).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
  if(magView==='cat')return vCatalogo();
@@ -1146,33 +1148,33 @@ function vCatalogo(){const items=Object.entries(S.catalogo).sort((a,b)=>CATM.ind
  if(!items.length)return head+`<div class="card empty"><h3 style="color:var(--ink)">Il catalogo è vuoto</h3><p>Carica gli articoli di base già pronti (estintori, idranti e manichette, porte e maniglioni, ricambi, agenti estinguenti, segnaletica) e poi aggiungi i vostri. Quando registri un’entrata in magazzino li scegli da qui.</p>${uff()?'<div class="btns" style="justify-content:center"><button class="b" data-a="cat-base">Carica articoli di base</button><button class="b2" data-a="cat-new">Aggiungi al catalogo</button></div>':''}</div>`;
  return head+`<div class="card"><div class="head" style="margin-bottom:10px"><input class="search" id="qk" type="search" placeholder="Cerca codice o denominazione" value="${esc(qk)}" aria-label="Cerca nel catalogo"></div>
  <div class="tabs">${[['tutti','Tutte ('+items.length+')'],...CATM.filter(c=>n(c)).map(c=>[c,c+' ('+n(c)+')'])].map(([k,l])=>`<button data-a="catk-cat" data-id="${esc(k)}" class="${fCatK===k?'on':''}">${esc(l)}</button>`).join('')}</div>
- ${list.length?`<table class="t stack tcat"><thead><tr><th>Codice</th><th>Denominazione</th>${fCatK==='tutti'?'<th>Categoria</th>':''}<th class="cen">In magazzino</th><th></th></tr></thead><tbody>${list.map(([id,x])=>{const aid=lk[id],q=aid?g[aid]||0:null;
-  return `<tr${uff()?` class="click" data-a="cat-edit" data-id="${id}"`:''}><td class="nw">${esc(x.codice||'—')}</td><td><b>${esc(x.nome)}</b></td>${fCatK==='tutti'?`<td>${esc(x.cat)}</td>`:''}<td class="cen">${q===null?'<span class="mut">—</span>':`<b>${fq(q)}</b> <span class="mut">${esc(S.articoli[aid].um||'pz')}</span>`}</td><td class="nw" style="text-align:right"><button class="b3" data-a="mv" data-v="entrata" data-id="${aid||'k:'+id}">+ Entrata</button></td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nessun articolo in questa vista.</p>'}</div>`}
+ ${list.length?`<table class="t stack tcat"><thead><tr><th>Codice</th><th>Denominazione</th>${fCatK==='tutti'?'<th>Categoria</th>':''}<th>Fornitore</th><th class="cen">In magazzino</th><th></th></tr></thead><tbody>${list.map(([id,x])=>{const aid=lk[id],q=aid?g[aid]||0:null,fo=x.fornitoreId&&S.fornitori[x.fornitoreId]?.nome;
+  return `<tr${uff()?` class="click" data-a="cat-edit" data-id="${id}"`:''}><td class="nw">${esc(x.codice||'—')}</td><td><b>${esc(x.nome)}</b></td>${fCatK==='tutti'?`<td>${esc(x.cat)}</td>`:''}<td data-l="Fornitore">${esc(fo||'—')}</td><td class="cen">${q===null?'<span class="mut">—</span>':`<b>${fq(q)}</b> <span class="mut">${esc(S.articoli[aid].um||'pz')}</span>`}</td><td class="nw" style="text-align:right"><button class="b3" data-a="mv" data-v="entrata" data-id="${aid||'k:'+id}">+ Entrata</button></td></tr>`}).join('')}</tbody></table>`:'<p class="empty">Nessun articolo in questa vista.</p>'}</div>`}
 function catForm(id){const x=id?S.catalogo[id]:{cat:fCatK!=='tutti'?fCatK:CATM[0],um:'pz'};
- form(id?'Articolo del catalogo':'Aggiungi al catalogo',[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),req:1},{k:'nome',l:'Denominazione',req:1,ph:'es. Estintore a polvere 6 kg 34A 233BC'},{k:'codice',l:'Codice',half:1},{k:'um',l:'Unità di misura',t:'select',opts:UM,half:1}],x,
+ form(id?'Articolo del catalogo':'Aggiungi al catalogo',[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),req:1},{k:'nome',l:'Denominazione',req:1,ph:'es. Estintore a polvere 6 kg 34A 233BC'},{k:'codice',l:'Codice',half:1},{k:'um',l:'Unità di misura',t:'select',opts:UM,half:1},{k:'fornitoreId',l:'Fornitore',t:'select',opts:fornOpts()}],x,
   async v=>{const nome=v.nome.trim(),cod=(v.codice||'').trim();
    const dup=Object.entries(S.catalogo).find(([i,y])=>i!==id&&((cod&&(y.codice||'').toLowerCase()===cod.toLowerCase())||(y.nome||'').toLowerCase()===nome.toLowerCase()));
    if(dup&&!await ask(`Nel catalogo c’è già «${catLab(dup[1])}». Salvare comunque?`,'Salva'))return false;
-   await put('catalogo',id||uid(),{...(id?x:{creato:today()}),cat:v.cat,nome,codice:cod,um:v.um||'pz'});
+   await put('catalogo',id||uid(),{...(id?x:{creato:today()}),cat:v.cat,nome,codice:cod,um:v.um||'pz',fornitoreId:v.fornitoreId||''});
    // tiene allineato l'articolo di magazzino collegato
-   if(id){const aid=catLinked()[id];if(aid){const a=S.articoli[aid];await put('articoli',aid,{...a,nome,codice:cod,cat:v.cat,um:v.um||'pz'})}}
+   if(id){const aid=catLinked()[id];if(aid){const a=S.articoli[aid];await put('articoli',aid,{...a,nome,codice:cod,cat:v.cat,um:v.um||'pz',fornitoreId:v.fornitoreId||''})}}
    toast(id?'Catalogo aggiornato':'Aggiunto al catalogo');if(!id&&fCatK!=='tutti'&&fCatK!==v.cat){fCatK=v.cat;render()}},
   id?{del:async()=>{if(catLinked()[id])return toast('L’articolo è in magazzino: eliminalo prima dal magazzino');await del('catalogo',id)},delMsg:'Togliere l’articolo dal catalogo?'}:{})}
-function catBulk(){form('Inserimento multiplo nel catalogo',[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),req:1},
+function catBulk(){form('Inserimento multiplo nel catalogo',[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c]),req:1,half:1},{k:'fornitoreId',l:'Fornitore',t:'select',opts:fornOpts(),half:1},
   {k:'righe',l:'Un articolo per riga: codice ; denominazione (puoi incollare due colonne da Excel)',t:'textarea',rows:10,req:1,ph:'EP6-34A ; Estintore a polvere 6 kg 34A 233BC\nCO2-5 ; Estintore a CO₂ 5 kg 113B'}],{cat:fCatK!=='tutti'?fCatK:CATM[0]},
   async v=>{const ex=new Set(Object.values(S.catalogo).flatMap(y=>[(y.codice||'').toLowerCase(),(y.nome||'').toLowerCase()]).filter(Boolean));let ok=0,salt=0;
    for(const l of v.righe.split('\n')){const t=l.trim();if(!t)continue;const p=t.split(/\t|;/).map(z=>z.trim()).filter((z,i,a)=>z||i<a.length-1);
     let codice='',nome='';if(p.length>=2){codice=p[0];nome=p.slice(1).join(' ').trim()}else nome=p[0];
     if(!nome){salt++;continue}if(ex.has(nome.toLowerCase())||(codice&&ex.has(codice.toLowerCase()))){salt++;continue}
-    await put('catalogo',uid(),{cat:v.cat,nome,codice,um:'pz',creato:today()});ex.add(nome.toLowerCase());if(codice)ex.add(codice.toLowerCase());ok++}
+    await put('catalogo',uid(),{cat:v.cat,nome,codice,um:'pz',fornitoreId:v.fornitoreId||'',creato:today()});ex.add(nome.toLowerCase());if(codice)ex.add(codice.toLowerCase());ok++}
    fCatK=v.cat;toast(`${ok} ${ok===1?'articolo aggiunto':'articoli aggiunti'} al catalogo${salt?` · ${salt} già presenti o vuoti, saltati`:''}`)},{ok:'Aggiungi',wide:true})}
 // elenco "Articolo" dei movimenti: per macro categoria; in entrata propone anche il catalogo
 function mvOpts(cat,tipo,cur){const lk=catLinked(),o=(v,t)=>`<option value="${esc(v)}"${v===cur?' selected':''}>${esc(t)}</option>`;
  // tutto passa dal catalogo: in entrata ogni articolo del catalogo (se non è ancora in magazzino lo aggiunge), in uscita solo quelli in magazzino
- const kat=Object.entries(S.catalogo).filter(([id,x])=>(!cat||x.cat===cat)&&(tipo==='entrata'||lk[id])).sort((a,b)=>CATM.indexOf(a[1].cat)-CATM.indexOf(b[1].cat)||catSort(a,b));
- if(!kat.length)return o('',tipo==='entrata'?'Nessun articolo nel catalogo per questa categoria':'Nessun articolo in magazzino per questa categoria');
+ const gq=giac();const kat=Object.entries(S.catalogo).filter(([id,x])=>(!cat||x.cat===cat)&&(tipo==='entrata'||(lk[id]&&(tipo!=='uscita'||(gq[lk[id]]||0)>0)))).sort((a,b)=>CATM.indexOf(a[1].cat)-CATM.indexOf(b[1].cat)||catSort(a,b));
+ if(!kat.length)return o('',tipo==='entrata'?'Nessun articolo nel catalogo per questa categoria':tipo==='uscita'?'Nessun articolo in giacenza per questa categoria':'Nessun articolo in magazzino per questa categoria');
  const grp={};kat.forEach(e=>(grp[e[1].cat]=grp[e[1].cat]||[]).push(e));
- return o('','— scegli dal catalogo —')+Object.entries(grp).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(([i,x])=>o(lk[i]||'k:'+i,catLab(x)+(lk[i]?'':' · non ancora in magazzino'))).join('')}</optgroup>`).join('')}
+ return o('','— scegli dal catalogo —')+Object.entries(grp).map(([c,l])=>`<optgroup label="${esc(c)}">${l.map(([i,x])=>o(lk[i]||'k:'+i,catLab(x)+(lk[i]?(tipo==='uscita'?' · giacenza '+fq(gq[lk[i]]||0)+' '+(x.um||'pz'):''):' · non ancora in magazzino'))).join('')}</optgroup>`).join('')}
 function movTable(rows,showArt,bal){return `<table class="t stack"><thead><tr><th>Data</th>${showArt?'<th>Articolo</th>':''}<th>Movimento</th><th class="num">Quantità</th>${bal?'<th class="num">Giacenza</th>':''}<th>Dettagli</th>${uff()?'<th></th>':''}</tr></thead><tbody>${rows.map(([id,m])=>`<tr><td class="nw">${it(m.data)}</td>${showArt?`<td>${esc(S.articoli[m.articoloId]?.nome||'')}</td>`:''}<td>${esc(MVT[m.tipo]||m.tipo)}<small>${esc(m.causale||'')}</small></td><td class="num">${mvChip(m)}</td>${bal?`<td class="num">${fq(bal[id])}</td>`:''}<td>${esc([m.clienteId&&cliN(m.clienteId),m.rif,m.note].filter(Boolean).join(' · '))}<small>${esc(nm(m.utente))}</small></td>${uff()?`<td><button class="b3" data-a="mv-del" data-id="${id}" aria-label="Elimina movimento">Elimina</button></td>`:''}</tr>`).join('')}</tbody></table>`}
 function artDetail(id){const a=S.articoli[id];if(!a)return;const ms=Object.entries(S.movimenti).filter(([,m])=>m.articoloId===id).sort((x,y)=>x[1].data.localeCompare(y[1].data)||(x[1].creato||'').localeCompare(y[1].creato||''));
  let r=0;const bal={};ms.forEach(([mid,m])=>{r+=+m.delta||0;bal[mid]=r});
@@ -1183,15 +1185,15 @@ function artDetail(id){const a=S.articoli[id];if(!a)return;const ms=Object.entri
 function artForm(id){const a=id?{...S.articoli[id],cat:catOf(S.articoli[id])}:{cat:fMag!=='tutti'?fMag:CATM[0],um:'pz'};
  if(!Object.keys(S.catalogo).length)return toast('Il catalogo è vuoto: aggiungi prima gli articoli al catalogo');
  const f=[{k:'cat',l:'Categoria',t:'select',opts:CATM.map(c=>[c,c])},{k:'catId',l:'Articolo del catalogo',t:'select',opts:[['','']],req:1},
-  {k:'fornitoreId',l:'Fornitore',t:'select',opts:fornOpts(),half:1},{k:'note',l:'Note',t:'textarea',rows:2}];
- if(!id)f.splice(3,0,{k:'ini',l:'Giacenza iniziale',t:'number',step:'any',half:1});
+  {k:'note',l:'Note',t:'textarea',rows:2}];
+ if(!id)f.splice(2,0,{k:'ini',l:'Giacenza iniziale',t:'number',step:'any',half:1});
  form(id?'Modifica articolo':'Nuovo articolo in magazzino',f,a,async v=>{const x=S.catalogo[v.catId];if(!x)return toast('Scegli l’articolo dal catalogo');
   const gia=catLinked()[v.catId];if(gia&&gia!==id)return toast('Questo articolo è già in magazzino');
-  const nid=id||uid();const d={...a,nome:x.nome,codice:x.codice||'',cat:x.cat,catId:v.catId,um:x.um||'pz',fornitoreId:v.fornitoreId,note:v.note};delete d.ini;delete d.min;delete d.forn;
+  const nid=id||uid();const d={...a,nome:x.nome,codice:x.codice||'',cat:x.cat,catId:v.catId,um:x.um||'pz',fornitoreId:x.fornitoreId||'',note:v.note};delete d.ini;delete d.min;delete d.forn;
   await put('articoli',nid,d);const ini=pq(v.ini);
   if(!id&&ini>0)await put('movimenti',uid(),{articoloId:nid,tipo:'iniziale',qta:ini,delta:ini,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});
   toast('Articolo salvato')},
-  id?{del:async()=>{for(const [mid,m] of Object.entries(S.movimenti))if(m.articoloId===id)await del('movimenti',mid).catch(()=>{});await del('articoli',id)},delMsg:'Eliminare l’articolo dal magazzino con tutti i suoi movimenti? Nel catalogo resta.'}:{pre:'<p class="hint">Gli articoli si prendono dal catalogo. Se manca, aggiungilo prima al catalogo.</p>'});
+  id?{del:async()=>{for(const [mid,m] of Object.entries(S.movimenti))if(m.articoloId===id)await del('movimenti',mid).catch(()=>{});await del('articoli',id)},delMsg:'Eliminare l’articolo dal magazzino con tutti i suoi movimenti? Nel catalogo resta.'}:{pre:'<p class="hint">Gli articoli si prendono dal catalogo, con il loro fornitore. Se manca, aggiungilo prima al catalogo.</p>'});
  const mc=$('#f_cat'),ks=$('#f_catId'),lk=catLinked();
  const fill=()=>{const its=Object.entries(S.catalogo).filter(([i,x])=>x.cat===mc.value&&(!lk[i]||lk[i]===id)).sort(catSort);
   ks.innerHTML=`<option value="">${its.length?'— scegli dal catalogo —':'Nessun articolo del catalogo da aggiungere in questa categoria'}</option>`+its.map(([i,x])=>`<option value="${esc(i)}"${i===(a.catId||'')?' selected':''}>${esc(catLab(x))} (${esc(x.um||'pz')})</option>`).join('')};fill();
@@ -1201,30 +1203,29 @@ function mvForm(aid,tipo){if(!Object.keys(S.catalogo).length)return toast('Aggiu
  const ql=t=>t==='rettifica'?'Quantità contata a magazzino':'Quantità';
  form(MVT[tipo]||'Movimento',[{k:'mcat',l:'Categoria',t:'select',opts:[['','Tutte le categorie'],...CATM.map(c=>[c,c])],half:1},{k:'articoloId',l:'Articolo',t:'select',opts:[['','']],req:1},
   {k:'mtipo',l:'Movimento',t:'select',opts:[['entrata','Entrata'],['uscita','Uscita'],['rettifica','Rettifica inventario']],half:1},{k:'qta',l:ql(tipo),t:'number',step:'any',req:1,half:1},
-  {k:'data',l:'Data',t:'date',req:1,half:1},{k:'causale',l:'Causale',list:CAUS,half:1},{k:'clienteId',l:'Cliente (facoltativo)',t:'select',opts:[['','— nessuno —'],...cliOpts()]},
-  {k:'rif',l:'Documento',ph:'es. DDT 123 del fornitore, fattura n.',half:1},{k:'note',l:'Note',half:1}],
+  {k:'data',l:'Data',t:'date',req:1,half:1},{k:'causale',l:'Causale',list:CAUS,half:1}],
   {mcat:cat0||'',articoloId:aid||'',mtipo:tipo,data:today(),causale:tipo==='entrata'?'Acquisto da fornitore':tipo==='uscita'?'Uso in manutenzione':'Conteggio inventario'},
   async v=>{if(v.articoloId.startsWith('k:')){const kid=v.articoloId.slice(2),x=S.catalogo[kid];if(!x)return toast('Articolo del catalogo non trovato');
     const gia=catLinked()[kid];if(gia)v.articoloId=gia;else if(v.mtipo!=='entrata')return toast('Questo articolo non è ancora in magazzino: registra prima un’entrata');
-    else{const nid=uid();await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:'',note:''});v.articoloId=nid}}
+    else{const nid=uid();await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:x.fornitoreId||'',note:''});v.articoloId=nid}}
    const q=pq(v.qta),g=giac()[v.articoloId]||0,a=S.articoli[v.articoloId];
    if(!(q>=0)||(v.mtipo!=='rettifica'&&!(q>0)))return toast('Quantità non valida');
    const delta=v.mtipo==='entrata'?q:v.mtipo==='uscita'?-q:q-g;
    if(v.mtipo==='rettifica'&&!delta)return toast('La giacenza è già '+fq(g)+': nessuna rettifica necessaria');
    if(v.mtipo==='uscita'&&q>g&&!await ask(`In magazzino risultano ${fq(g)} ${a.um||'pz'} di «${a.nome}». Registrare comunque l’uscita di ${fq(q)}?`,'Registra'))return;
-   await put('movimenti',uid(),{articoloId:v.articoloId,tipo:v.mtipo,qta:q,delta,data:v.data,causale:v.causale,clienteId:v.clienteId,rif:v.rif,note:v.note,utente:me.id,creato:new Date().toISOString()});
+   await put('movimenti',uid(),{articoloId:v.articoloId,tipo:v.mtipo,qta:q,delta,data:v.data,causale:v.causale,clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});
    toast(`${MVT[v.mtipo]} registrata · giacenza ${fq(g+delta)} ${a.um||'pz'}`)},{ok:'Registra'});
  const s=$('#f_mtipo'),lab=document.querySelector('label[for="f_qta"] span'),c=$('#f_causale'),mc=$('#f_mcat'),as=$('#f_articoloId');
  const fill=()=>{as.innerHTML=mvOpts(mc.value,s.value,as.value||aid||'')};fill();
  mc.addEventListener('change',()=>{as.value='';fill()});
  s.addEventListener('change',()=>{fill();lab.innerHTML=esc(ql(s.value))+'&nbsp;*';c.value=s.value==='entrata'?'Acquisto da fornitore':s.value==='uscita'?'Uso in manutenzione':'Conteggio inventario'})}
 // inserimento multiplo: si scelgono gli articoli del catalogo non ancora in magazzino e si indica la giacenza iniziale
-function bulkForm(){const lk=catLinked(),FO=fornOpts();let fc=fMag!=='tutti'?fMag:'';
+function bulkForm(){const lk=catLinked();let fc=fMag!=='tutti'?fMag:'';
  const its=()=>Object.entries(S.catalogo).filter(([i,x])=>!lk[i]&&(!fc||x.cat===fc)).sort((a,b)=>CATM.indexOf(a[1].cat)-CATM.indexOf(b[1].cat)||catSort(a,b));
  if(!Object.keys(S.catalogo).length)return toast('Il catalogo è vuoto: aggiungi prima gli articoli al catalogo');
- const val={};const rows=()=>{const l=its();return l.length?l.map(([i,x])=>`<tr><td class="nw">${esc(x.codice||'—')}</td><td><b>${esc(x.nome)}</b><small>${esc(x.cat)}</small></td><td><input class="in" data-k="${esc(i)}" data-c="q" inputmode="decimal" style="width:90px;text-align:right" value="${esc(val[i]?.q||'')}" aria-label="Giacenza iniziale ${esc(x.nome)}"> <span class="mut">${esc(x.um||'pz')}</span></td><td><select class="in" data-k="${esc(i)}" data-c="f" aria-label="Fornitore ${esc(x.nome)}">${FO.map(([a,b])=>`<option value="${esc(a)}"${(val[i]?.f||'')===a?' selected':''}>${esc(b)}</option>`).join('')}</select></td></tr>`).join(''):'<tr><td colspan="4" class="empty">Tutti gli articoli del catalogo di questa categoria sono già in magazzino.</td></tr>'};
+ const val={};const rows=()=>{const l=its();return l.length?l.map(([i,x])=>`<tr><td class="nw">${esc(x.codice||'—')}</td><td><b>${esc(x.nome)}</b><small>${esc(x.cat)}</small></td><td><input class="in" data-k="${esc(i)}" data-c="q" inputmode="decimal" style="width:90px;text-align:right" value="${esc(val[i]?.q||'')}" aria-label="Giacenza iniziale ${esc(x.nome)}"> <span class="mut">${esc(x.um||'pz')}</span></td><td>${esc(x.fornitoreId&&S.fornitori[x.fornitoreId]?.nome||'—')}</td></tr>`).join(''):'<tr><td colspan="4" class="empty">Tutti gli articoli del catalogo di questa categoria sono già in magazzino.</td></tr>'};
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg wide" role="dialog" aria-modal="true"><h3>Inserimento multiplo dal catalogo</h3>
- <p class="hint">Qui ci sono gli articoli del catalogo non ancora in magazzino. Scrivi la giacenza iniziale di quelli che hai: verranno aggiunti al magazzino. Un articolo che manca va prima aggiunto al catalogo.</p>
+ <p class="hint">Qui ci sono gli articoli del catalogo non ancora in magazzino. Scrivi la giacenza iniziale di quelli che hai: verranno aggiunti al magazzino con il fornitore indicato nel catalogo. Un articolo che manca va prima aggiunto al catalogo.</p>
  <label class="fl" style="max-width:320px" for="bkF"><span>Categoria</span><select id="bkF"><option value="">Tutte le categorie</option>${CATM.map(c=>`<option${c===fc?' selected':''}>${esc(c)}</option>`).join('')}</select></label>
  <div class="scroll" style="width:100%;max-height:56vh;overflow-y:auto"><table class="t" id="bk"><thead><tr><th>Codice</th><th>Articolo</th><th>Giacenza iniziale</th><th>Fornitore</th></tr></thead><tbody>${rows()}</tbody></table></div>
  <div class="acts"><span class="mut" id="bkC" style="align-self:center"></span><span class="sp"></span><button class="b2" id="bkX">Annulla</button><button class="b" id="bkS">Aggiungi al magazzino</button></div></div></div>`;
@@ -1237,7 +1238,7 @@ function bulkForm(){const lk=catLinked(),FO=fornOpts();let fc=fMag!=='tutti'?fMa
   if(Object.values(val).some(v=>v.q&&isNaN(pq(v.q))))return toast('Controlla le quantità: solo numeri');
   const b=$('#bkS');b.disabled=true;b.textContent='Inserimento…';let ok=0;
   try{for(const [kid,v] of sel){const x=S.catalogo[kid];if(!x||catLinked()[kid])continue;const nid=uid(),q=pq(v.q);
-    await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:v.f||'',note:''});
+    await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:x.fornitoreId||'',note:''});
     await put('movimenti',uid(),{articoloId:nid,tipo:'iniziale',qta:q,delta:q,data:today(),causale:'Giacenza iniziale',clienteId:'',rif:'',note:'',utente:me.id,creato:new Date().toISOString()});ok++}}
   catch(e){toast(errMsg(e))}close();toast(ok+(ok===1?' articolo aggiunto':' articoli aggiunti')+' al magazzino')}}
 function maForm(id){const m=id?S.marche[id]:{};const n=id?Object.values(S.presidi).filter(p=>p.marcaId===id).length:0;
@@ -1247,10 +1248,10 @@ function maForm(id){const m=id?S.marche[id]:{};const n=id?Object.values(S.presid
   {k:'note',l:'Note',ph:'es. libretto con revisione a 36 mesi'}],m,
   async v=>{const low=v.nome.toLowerCase();if(Object.entries(S.marche).some(([k,x])=>k!==id&&(x.nome||'').toLowerCase()===low))return toast('Questa marca è già in elenco');await put('marche',id||uid(),{...m,...v});toast('Marca salvata')},
   id?{del:()=>del('marche',id),delMsg:n?`Eliminare la marca? ${n} presidi resteranno senza marca.`:'Eliminare la marca?'}:{})}
-function foForm(id){const f=id?S.fornitori[id]:{};const n=id?Object.values(S.articoli).filter(a=>a.fornitoreId===id).length:0;
+function foForm(id){const f=id?S.fornitori[id]:{};const n=id?Object.values(S.catalogo).filter(a=>a.fornitoreId===id).length:0;
  form(id?'Modifica fornitore':'Nuovo fornitore',[{k:'nome',l:'Ragione sociale',req:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente',half:1},{k:'indirizzo',l:'Indirizzo',ph:'Via X, N - CAP Città (PR)'},{k:'tel',l:'Telefono',t:'tel',half:1},{k:'email',l:'Email',t:'email',half:1},{k:'note',l:'Note',t:'textarea',rows:2}],f,
   async v=>{await put('fornitori',id||uid(),{...f,...v});toast('Fornitore salvato')},
-  id?{del:()=>del('fornitori',id),delMsg:n?`Eliminare il fornitore? ${n} articoli resteranno senza fornitore.`:'Eliminare il fornitore?'}:{})}
+  id?{del:()=>del('fornitori',id),delMsg:n?`Eliminare il fornitore? ${n} articoli del catalogo resteranno senza fornitore.`:'Eliminare il fornitore?'}:{})}
 async function mvDel(id){const m=S.movimenti[id];if(!m)return;if(!await ask(`Eliminare questo movimento (${MVT[m.tipo]}, ${fq(m.qta)})? La giacenza verrà ricalcolata.`))return;await del('movimenti',id);const o=$('#ov');if(o&&S.articoli[m.articoloId]&&o.querySelector('[data-a=art-edit],[data-v=rettifica]'))artDetail(m.articoloId);toast('Movimento eliminato')}
 async function magCsv(){const g=giac(),rows=[['Codice','Articolo','Categoria','Unità','Giacenza','Fornitore']];
  Object.entries(S.articoli).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).forEach(([id,a])=>rows.push([a.codice||'',a.nome,a.cat||'',a.um||'',fq(g[id]||0),fornN(a)]));
