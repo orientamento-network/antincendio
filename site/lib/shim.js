@@ -11,7 +11,8 @@
 
   let ME = null; // profilo dell'utente collegato
   // nominativo sempre nella forma Cognome Nome
-  const nomeP = p => [p && p.cognome, p && p.nome].filter(Boolean).join(' ').trim() || (p && p.email) || '';
+  // vecchi account con tutto in "nome" (scritto come Nome Cognome): la prima parola è il nome
+  const nomeP = p => { if (!p) return ''; let c = (p.cognome || '').trim(), n = (p.nome || '').trim(); if (!c && n.includes(' ')) { const w = n.split(/\s+/); n = w[0]; c = w.slice(1).join(' ') } return [c, n].filter(Boolean).join(' ') || p.email || '' };
   const cache = {}, subs = {}, ris = {};
   const freeze = (o) => o;
   const snapDoc = (id, d) => ({ id, exists: !!d, data: () => d, metadata: { fromCache: false, hasPendingWrites: false } });
