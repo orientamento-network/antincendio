@@ -355,7 +355,7 @@ function form(title,fields,vals,onOK,opt={}){
   for(const f of fields)if(f.req&&!v[f.k]){toast('Compila: '+f.l);F.elements[f.k].focus();return}
   if(opt.check){const m=await opt.check(v);if(m){toast(m);return}}
   close();try{await onOK(v)}catch(_){}}}
-const cliOpts=(blank)=>[...(blank?[['','— scegli il cliente —']]:[]),...Object.entries(S.clienti).sort((a,b)=>a[1].nome.localeCompare(b[1].nome)).map(([id,c])=>[id,c.nome])];
+const cliOpts=(blank)=>[...(blank?[['','— scegli il cliente —']]:[]),...Object.entries(S.clienti).filter(([id])=>!sedeBloccata()||sedeCliente(id)===sedeBloccata()).sort((a,b)=>a[1].nome.localeCompare(b[1].nome)).map(([id,c])=>[id,c.nome])];
 const tecOpts=()=>{const ids=new Set([...Object.keys(S.utenti),me.id].filter(Boolean));return [...ids].map(i=>[i,nm(i)])};
 
 /* ---------- navigazione ---------- */
@@ -377,7 +377,9 @@ let indRT;addEventListener('resize',()=>{clearTimeout(indRT);indRT=setTimeout(()
 document.fonts&&document.fonts.ready.then(()=>{const c=$('#nav');if(c){INDP=null;indTo(c,c.querySelector(':scope>a.on'),false)}});
 // filtro per sede (Messina, Varese o tutte): le pagine elencate vedono solo i clienti di quella sede e i loro dati
 let fSedeV='tutte';try{fSedeV=localStorage.getItem('fSede')||'tutte'}catch(_){}
-const fSede=()=>SEDI.includes(fSedeV)?fSedeV:'tutte';
+// chi non è amministratore e ha una sede assegnata in Impostazioni → Personale vede solo quella sede
+const sedeBloccata=()=>{const m=window.SBX&&SBX.me;if(!m||m.ruolo==='admin')return '';const x=sedeTec(m.id);return SEDI.includes(x)?x:''};
+const fSede=()=>sedeBloccata()||(SEDI.includes(fSedeV)?fSedeV:'tutte');
 const SEDEPAG=['cruscotto','clienti','agenda','interventi','richieste','analisi'];
 let SALL={};
 function conSede(fn){const sd=fSede();SALL={clienti:S.clienti};if(sd==='tutte')return fn();
@@ -386,7 +388,7 @@ function conSede(fn){const sd=fSede();SALL={clienti:S.clienti};if(sd==='tutte')r
  const f=o=>{const r={};for(const [k,x] of Object.entries(o))if(cl[x.clienteId])r[k]=x;return r};
  S.clienti=cl;S.presidi=f(keep.presidi);S.interventi=f(keep.interventi);S.agenda=f(keep.agenda);S.richieste=f(keep.richieste);
  try{return fn()}finally{Object.assign(S,keep)}}
-const sedeBar=()=>`<div class="tabs sedeF" role="group" aria-label="Sede" style="margin:0 0 14px">${[['tutte','Tutte le sedi'],...SEDI.map(x=>[x,x])].map(([k,l])=>`<button data-a="sede-f" data-id="${k}" class="${fSede()===k?'on':''}">${l}</button>`).join('')}</div>`;
+const sedeBar=()=>sedeBloccata()?`<p class="mut" style="margin:0 0 14px">${chip('nd','Sede di '+sedeBloccata())}</p>`:`<div class="tabs sedeF" role="group" aria-label="Sede" style="margin:0 0 14px">${[['tutte','Tutte le sedi'],...SEDI.map(x=>[x,x])].map(([k,l])=>`<button data-a="sede-f" data-id="${k}" class="${fSede()===k?'on':''}">${l}</button>`).join('')}</div>`;
 function render(){
  if(mode==='attesa')return;
  const a=document.activeElement;if(a&&MAIN.contains(a)&&/INPUT|TEXTAREA|SELECT/.test(a.tagName)&&a.type!=='checkbox'){pending=true;return}
@@ -396,8 +398,8 @@ function render(){
   nv.querySelectorAll(':scope>a').forEach(x=>{const on=base===x.dataset.k||(x.dataset.k==='clienti'&&base==='cliente')||(x.dataset.k==='interventi'&&base==='rapportino');x.classList.toggle('on',on);if(on)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});requestAnimationFrame(()=>indTo(nv,nv.querySelector(':scope>a.on'),true))}
  $('#who').innerHTML=window.SBX&&SBX.me?`<a class="acc${base==='account'?' on':''}" href="#account" title="Il mio account"><i>${esc(iniz(SBX.me.nome||SBX.me.email))}</i><span>${esc(SBX.me.nome||SBX.me.email)}</span></a>`:'';
  const y=scrollY;
- const vb=base==='cliente'?base:(VIEWS[base]?base:(uff()?'cruscotto':'oggi')),fil=uff()&&SEDEPAG.includes(vb);
- MAIN.innerHTML=base==='cliente'?vCliente(v.slice(8)):fil?conSede(VIEWS[vb]):VIEWS[vb]();
+ const vb=base==='cliente'?base:(VIEWS[base]?base:(uff()?'cruscotto':'oggi')),fil=uff()&&SEDEPAG.includes(vb),blk=!!sedeBloccata()&&!['account','impostazioni','magazzino'].includes(vb);
+ MAIN.innerHTML=base==='cliente'?(blk?conSede(()=>vCliente(v.slice(8))):vCliente(v.slice(8))):(fil||blk)?conSede(VIEWS[vb]):VIEWS[vb]();
  if(fil){const h=MAIN.querySelector(':scope>.head');if(h)h.insertAdjacentHTML('afterend',sedeBar());else MAIN.insertAdjacentHTML('afterbegin',sedeBar())}
  MAIN.querySelectorAll('[data-seg]').forEach(c=>segTo(c,c.querySelector(':scope>button.on')));
  {const lab=(NAV[role()].find(([k])=>k===base)||[,''])[1];document.title=(base==='cliente'?(cliN(v.slice(8))||'Cliente')+' · Clienti':base==='rapportino'?(R&&R.editId?'Modifica rapportino':'Nuovo rapportino')+' · Rapportini':lab||(base==='account'?'Il mio account':'Antincendio'))+' · Sicurtech'}
@@ -1123,7 +1125,7 @@ const fq=n=>(+n||0).toLocaleString('it-IT',{maximumFractionDigits:2});
 const pq=s=>parseFloat(String(s||'').replace(',','.'));
 // due magazzini (Messina e Varese): ogni movimento è di un magazzino; i vecchi movimenti senza magazzino vanno a quello della sede di chi li ha registrati
 let magSedeV=null;try{magSedeV=localStorage.getItem('magSede')}catch(_){}
-const magSede=()=>SEDI.includes(magSedeV)?magSedeV:(sedeTec(me&&me.id)||SEDI[0]);
+const magSede=()=>sedeBloccata()||(SEDI.includes(magSedeV)?magSedeV:(sedeTec(me&&me.id)||SEDI[0]));
 const setMagSede=x=>{magSedeV=x;try{localStorage.setItem('magSede',x)}catch(_){}};
 const mvSede=m=>SEDI.includes(m.sede)?m.sede:(sedeTec(m.utente)||SEDI[0]);
 // giacenze del magazzino indicato (di default quello aperto); "tutti" = somma dei due
@@ -1134,7 +1136,7 @@ function presenti(sede){sede=sede||magSede();const p={};for(const m of Object.va
 const minOf=a=>{const v=a&&a.catId&&S.catalogo[a.catId]?.min;return v===''||v==null?null:+v};
 const scStato=(a,q)=>q<=0?'esaurito':minOf(a)!=null&&q<minOf(a)?'sotto':'ok';
 const scChip=(a,q)=>{const st=scStato(a,q);return st==='esaurito'?chip('sc','Esaurito'):st==='sotto'?chip('vic','Sotto scorta · min. '+fq(minOf(a))):''};
-const daRiordinare=()=>{const out=[];for(const sd of SEDI){const g=giac(sd),pr=presenti(sd);for(const [id,a] of Object.entries(S.articoli))if(pr[id])out.push([id,a,g[id]||0,sd])}return out.filter(([,a,q])=>scStato(a,q)!=='ok').sort((x,y)=>(scStato(x[1],x[2])==='esaurito'?0:1)-(scStato(y[1],y[2])==='esaurito'?0:1)||(x[1].nome||'').localeCompare(y[1].nome||''))};
+const daRiordinare=()=>{const out=[];for(const sd of (sedeBloccata()?[sedeBloccata()]:fSede()!=='tutte'?[fSede()]:SEDI)){const g=giac(sd),pr=presenti(sd);for(const [id,a] of Object.entries(S.articoli))if(pr[id])out.push([id,a,g[id]||0,sd])}return out.filter(([,a,q])=>scStato(a,q)!=='ok').sort((x,y)=>(scStato(x[1],x[2])==='esaurito'?0:1)-(scStato(y[1],y[2])==='esaurito'?0:1)||(x[1].nome||'').localeCompare(y[1].nome||''))};
 const fornId=a=>(a&&a.catId&&S.catalogo[a.catId]?.fornitoreId)||(a&&a.fornitoreId)||'';
 const fornN=a=>(fornId(a)&&S.fornitori[fornId(a)]?.nome)||a.forn||'';
 const fornOpts=()=>[['','— nessuno —'],...Object.entries(S.fornitori).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([i,f])=>[i,f.nome])];
@@ -1151,7 +1153,7 @@ async function magSync(){if(magSyncOk||magSyncing||!uff()||!Object.keys(S.artico
    const d={...a,catId:kid,nome:x.nome,codice:x.codice||'',cat:x.cat,um:x.um||'pz',fornitoreId:x.fornitoreId||''};
    if(['catId','nome','codice','cat','um','fornitoreId'].some(k=>(a[k]||'')!==(d[k]||''))){await put('articoli',aid,d);S.articoli[aid]=d;n++}}
   magSyncOk=true;if(n)toast(n+(n===1?' articolo del magazzino allineato':' articoli del magazzino allineati')+' al catalogo')}catch(e){}magSyncing=false}
-function magTabs(){return `<div class="tabs" style="margin:0 0 14px">${SEDI.map(x=>`<button data-a="mag-sede" data-id="${x}" class="${magSede()===x?'on':''}">Magazzino di ${x}</button>`).join('')}</div>`}
+function magTabs(){if(sedeBloccata())return `<p class="mut" style="margin:0 0 14px">${chip('nd','Magazzino di '+sedeBloccata())}</p>`;return `<div class="tabs" style="margin:0 0 14px">${SEDI.map(x=>`<button data-a="mag-sede" data-id="${x}" class="${magSede()===x?'on':''}">Magazzino di ${x}</button>`).join('')}</div>`}
 function vMagazzino(){setTimeout(magSync,0);const sd=magSede(),g=giac(),pr=presenti(),arts=Object.entries(S.articoli).filter(([id])=>pr[id]).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||''));
  if(magView==='cat')return vCatalogo();
  if(!arts.length)return `<div class="head"><h1>Magazzino</h1></div>${magTabs()}<div class="card empty"><h3 style="color:var(--ink)">Nessun articolo nel magazzino di ${sd}</h3><p>Prendi dal catalogo gli articoli che hai, con la loro giacenza iniziale; da lì in poi basta segnare entrate e uscite.</p><div class="btns" style="justify-content:center">${uff()?'<button class="b" data-a="art-bulk"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></svg>Inserimento multiplo</button><button class="bs" data-a="art-new"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Nuovo articolo</button>':''}<button class="bk" data-a="mag-view" data-id="cat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5a2 2 0 0 1 2-2h12v16H6a2 2 0 0 0-2 2z"/><path d="M4 19V5"/><path d="M8 7h6M8 11h6"/></svg>Catalogo</button></div></div>`;
@@ -1227,7 +1229,7 @@ function artForm(id){const a=id?{...S.articoli[id],cat:catOf(S.articoli[id])}:{c
 function mvForm(aid,tipo){if(!Object.keys(S.catalogo).length)return toast('Aggiungi prima gli articoli al catalogo');
  const cat0=aid?(aid.startsWith('k:')?S.catalogo[aid.slice(2)]?.cat:catOf(S.articoli[aid])):(CATM.includes(fMag)&&magView==='giac'?fMag:fCatK!=='tutti'&&magView==='cat'?fCatK:'');
  const ql=t=>t==='rettifica'?'Quantità contata a magazzino':'Quantità';
- form(MVT[tipo]||'Movimento',[{k:'sede',l:'Magazzino',t:'select',opts:SEDI.map(x=>[x,'Magazzino di '+x]),half:1},{k:'mcat',l:'Categoria',t:'select',opts:[['','Tutte le categorie'],...CATM.map(c=>[c,c])],half:1},{k:'articoloId',l:'Articolo',t:'select',opts:[['','']],req:1},
+ form(MVT[tipo]||'Movimento',[{k:'sede',l:'Magazzino',t:'select',opts:(sedeBloccata()?[sedeBloccata()]:SEDI).map(x=>[x,'Magazzino di '+x]),half:1},{k:'mcat',l:'Categoria',t:'select',opts:[['','Tutte le categorie'],...CATM.map(c=>[c,c])],half:1},{k:'articoloId',l:'Articolo',t:'select',opts:[['','']],req:1},
   {k:'mtipo',l:'Movimento',t:'select',opts:[['entrata','Entrata'],['uscita','Uscita'],['rettifica','Rettifica inventario']],half:1},{k:'qta',l:ql(tipo),t:'number',step:'any',req:1,half:1},
   {k:'data',l:'Data',t:'date',req:1,half:1},{k:'causale',l:'Causale',list:CAUS,half:1}],
   {sede:magSede(),mcat:cat0||'',articoloId:aid||'',mtipo:tipo,data:today(),causale:tipo==='entrata'?'Acquisto da fornitore':tipo==='uscita'?'Uso in manutenzione':'Conteggio inventario'},
@@ -1301,7 +1303,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='p-new')pForm(null,id);else if(a==='p-edit')pForm(id);else if(a==='imp')importForm(id);else if(a==='reg')showReg(id);
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
- else if(a==='int')showInt(id);else if(a==='r-edit')editRapp(id);else if(a==='r-altro'){R.altro=true;saveDraft();render()}else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-nm')nomeForm(id);else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')conSede(()=>showStato(id));else if(a==='sede-f'){fSedeV=id;try{localStorage.setItem('fSede',id)}catch(_){}render()}else if(a==='cat'){fCat=id;render()}
+ else if(a==='int')showInt(id);else if(a==='r-edit')editRapp(id);else if(a==='r-altro'){R.altro=true;saveDraft();render()}else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-nm')nomeForm(id);else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')conSede(()=>showStato(id));else if(a==='sede-f'){if(sedeBloccata())return;fSedeV=id;try{localStorage.setItem('fSede',id)}catch(_){}render()}else if(a==='cat'){fCat=id;render()}
  else if(a==='r-esito'){const r=R.righe[id];r.esito=r.esito===t.dataset.v?'':t.dataset.v;if(r.esito==='sostituito'&&r.nf===undefined){const p=S.presidi[id]||{};r.nt=p.tipo;r.nf=R.data;r.nmk=p.marcaId||'';r.ncap=(p.car||{}).cap||'';r.ncl=(p.car||{}).classe||''}saveDraft();render()}
  else if(a==='r-all'){for(const k in R.righe)if(!R.righe[k].esito)R.righe[k].esito='conforme';saveDraft();render()}
  else if(a==='r-cancel'){if(R.editId||!Object.values(R.righe).some(r=>r.esito)||await ask('Annullare il rapportino in corso? Gli esiti inseriti andranno persi.','Annulla rapportino')){const ed=R&&R.editId;R=null;clearDraft();location.hash=ed?'#interventi':'#'+(uff()?'cruscotto':'oggi')}}
