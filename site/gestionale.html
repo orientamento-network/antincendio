@@ -509,7 +509,7 @@ function vOggi(){const t=today(),mine=Object.entries(S.agenda).filter(([,a])=>a.
  return `<div class="head"><div><h1>Le mie visite</h1><p class="mut">${it(t)}</p></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>${late.length?sec('In ritardo',late,''):''}${sec('Oggi',oggi,'Nessuna visita per oggi.')}${sec('Prossimi giorni',poi,'Nessuna visita pianificata.')}`}
 
 /* ---------- clienti ---------- */
-function vClienti(){const nRapp={};Object.values(S.interventi).forEach(i=>{if(i.clienteId)nRapp[i.clienteId]=(nRapp[i.clienteId]||0)+1});const list=Object.entries(S.clienti).filter(([,c])=>!q||(c.nome+' '+(c.indirizzo||'')).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a[1].nome.localeCompare(b[1].nome));
+function vClienti(){const nRapp={};Object.values(S.interventi).forEach(i=>{if(i.clienteId)nRapp[i.clienteId]=(nRapp[i.clienteId]||0)+1});const list=Object.entries(S.clienti).filter(([,c])=>!q||(c.nome+' '+(c.indirizzo||'')+' '+(c.job||'')).toLowerCase().includes(q.toLowerCase())).sort((a,b)=>a[1].nome.localeCompare(b[1].nome));
  if(!Object.keys(SALL.clienti||S.clienti).length)return `<div class="head"><h1>Clienti</h1></div>${emptyStart()}`;
  return `<div class="head"><h1>Clienti</h1><span class="sp"></span><input class="search" id="q" type="search" placeholder="Cerca cliente o indirizzo" value="${esc(q)}" aria-label="Cerca">${uff()?'<button class="b" data-a="cl-new">Nuovo cliente</button>':''}</div>
  <div class="card"><table class="t stack tcl"><colgroup><col style="width:22%"><col style="width:23%"><col style="width:7%"><col style="width:9%"><col><col style="width:11%"></colgroup><thead><tr><th>Cliente</th><th>Indirizzo</th><th class="cen">Presidi</th><th class="cen">Rapportini</th><th>Stato</th><th class="cen">Prossima visita</th></tr></thead><tbody>${list.map(([id,c])=>{const ps=pOf(id).filter(p=>p.stato!=='dismesso'),cnt={};ps.forEach(p=>{const w=worst(p);cnt[w]=(cnt[w]||0)+1});const nv=nextVisit(id),nr=nRapp[id]||0;
@@ -524,7 +524,7 @@ function vCliente(id){const c=S.clienti[id];if(!c)return `<div class="card empty
  const ints=Object.entries(S.interventi).filter(([,i])=>i.clienteId===id).sort((a,b)=>b[1].data.localeCompare(a[1].data));
  const cats=CATORD.filter(k=>vis.some(p=>DEF[p.tipo]?.cat===k));
  return `<p style="margin:0 0 8px"><a href="#clienti">← Clienti</a></p><div class="head"><div><h1>${esc(c.nome)}</h1><p class="mut">${esc(c.indirizzo||'')}</p></div><span class="sp"></span><div class="btns"><button class="b" data-a="rapp" data-id="${id}">Nuovo rapportino</button>${uff()?`<button class="bk" data-a="reg" data-id="${id}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></svg>Registro</button>`:''}<button class="b2" data-a="piano-cl" data-id="${id}">Attività da fare</button>${uff()?`<button class="b2" data-a="ag-new" data-id="${id}">Pianifica visita</button><button class="b2" data-a="cl-edit" data-id="${id}">Scheda azienda</button>`:''}</div></div>
- <div class="card info">${[['Codice fiscale',c.cf],['Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(()=>{const r=c.registro||{},ad=aRighe(r.addetti,['nome']).map(o=>o.nome).filter(Boolean);return [['Codice ATECO',r.ateco],['Classe antincendio',r.cai],['Datore di lavoro',r.dl],['RSPP',r.rspp],['Medico competente',r.medico],['RLS',r.rls],['Addetti antincendio',ad.join(', ')]]})(),...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note]].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')+(uff()&&dbxOn()?`<div><span>Cartella Dropbox</span>${c.dropbox?esc(c.dropbox):'<span class="mut">non abbinata</span>'} <button class="lnk" data-a="dbx-cli" data-id="${id}">${c.dropbox?'cambia':'abbina'}</button></div>`:'')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
+ <div class="card info">${[['Job',c.job],['Codice fiscale',c.cf],['Partita IVA',c.piva],['Referente',c.referente],['Telefono',c.tel],['Email',c.email],...(()=>{const r=c.registro||{},ad=aRighe(r.addetti,['nome']).map(o=>o.nome).filter(Boolean);return [['Codice ATECO',r.ateco],['Classe antincendio',r.cai],['Datore di lavoro',r.dl],['RSPP',r.rspp],['Medico competente',r.medico],['RLS',r.rls],['Addetti antincendio',ad.join(', ')]]})(),...(uff()?[['Tecnico e sede',(c.tecnico?nm(c.tecnico)+' · ':'')+'sede di '+sedeCliente(id)]]:[]),['Note',c.note]].filter(x=>x[1]).map(([l,v])=>`<div><span>${l}</span>${esc(v)}</div>`).join('')+(uff()&&dbxOn()?`<div><span>Cartella Dropbox</span>${c.dropbox?esc(c.dropbox):'<span class="mut">non abbinata</span>'} <button class="lnk" data-a="dbx-cli" data-id="${id}">${c.dropbox?'cambia':'abbina'}</button></div>`:'')||'<div class="mut">Nessun dato di contatto.</div>'}</div>
  <div class="card"><div class="head" style="margin-bottom:10px"><h3>Presidi</h3><span class="sp"></span><div class="btns"><button class="b3" data-a="p-new" data-id="${id}">+ Presidio</button><button class="b3" data-a="imp" data-id="${id}">Incolla da Excel</button></div></div>
  <div class="tabs">${[['tutti','Tutti ('+vis.length+')'],...cats.map(k=>[k,CAT[k]]),...(ps.some(p=>p.stato==='dismesso')?[['dismessi','Dismessi']]:[])].map(([k,l])=>`<button data-a="cat" data-id="${k}" class="${fCat===k?'on':''}">${esc(l)}</button>`).join('')}</div>
  ${shown.length?`<table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th>${[['ult','Ult. controllo'],['ctrl','Prossimo controllo'],['rev','Revisione'],['cp','Collaudo / prova']].map(([k,l])=>`<th aria-sort="${pSort.k===k?(pSort.d>0?'ascending':'descending'):'none'}"><button class="thsort${pSort.k===k?' on':''}" data-a="p-sort" data-id="${k}" title="Ordina per data: un clic dalla più vicina, due clic dalla più lontana">${l}<span aria-hidden="true">${pSort.k===k?(pSort.d>0?'↑':'↓'):'↕'}</span></button></th>`).join('')}<th>Stato</th></tr></thead><tbody>${pOrd(shown).map(p=>{const s=Object.fromEntries(scad(p).map(x=>[x.k,x]));const w=p.stato==='dismesso'?null:worst(p);
@@ -648,11 +648,11 @@ const aRighe=(v,ks)=>Array.isArray(v)?v:righeTxt(v).map(a=>Object.fromEntries(ks
 const isoDa=s=>{const m=/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})$/.exec(String(s||'').trim());return m?`${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}`:s};
 const dataIt=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'')?it(s):(s||'');
 // scheda azienda: anagrafica e dati del registro antincendio in un unico modulo
-const CLI_BASE=['nome','cf','piva','referente','indirizzo','tel','email','sede','tecnico','note'];
+const CLI_BASE=['nome','job','cf','piva','referente','indirizzo','tel','email','sede','tecnico','note'];
 function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),...c,sede:c.sede||(id?sedeCliente(id):fSede()!=='tutte'?fSede():sedeTec(me&&me.id)||SEDI[0])};
  v0.addetti=aRighe(v0.addetti,['nome','tel','qualifica','nomina','form']).map(o=>({...o,nomina:isoDa(o.nomina),form:isoDa(o.form)}));v0.addetti_ps=aRighe(v0.addetti_ps,['nome','tel']);{const fo=aRighe(v0.formazione,['nome','livello','esito']);for(const x of fo){const a=v0.addetti.find(o=>(o.nome||'').toLowerCase()===(x.nome||'').toLowerCase());if(a){a.livello=a.livello||x.livello;a.esito=a.esito||x.esito}else v0.addetti.push({nome:x.nome,livello:x.livello,esito:x.esito})}}
  form(id?'Scheda azienda · '+c.nome:'Nuovo cliente',[
-  {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'cf',l:'Codice fiscale',half:1},{k:'piva',l:'Partita IVA',half:1},{k:'referente',l:'Referente'},
+  {k:'s1',t:'sez',l:'Azienda'},{k:'nome',l:'Ragione sociale',req:1},{k:'job',l:'Job',ph:'Numero della commessa, es. 5051',half:1},{k:'referente',l:'Referente',half:1},{k:'cf',l:'Codice fiscale',half:1},{k:'piva',l:'Partita IVA',half:1},
   {k:'indirizzo',l:'Sede legale',ph:'Via Industriale, 8 - 21019 Somma Lombardo (VA)',ind:1},{k:'up',l:'Unità produttiva',ph:'Vuoto = sede legale',ind:1},
   {k:'uo',l:'Unità operativa',ph:'Vuoto = ragione sociale'},{k:'attivita',l:'Attività svolta nell’unità produttiva'},
   {k:'ateco',l:'Codice ATECO 2025 (scrivi il codice o una parola e scegli dall’elenco)',ateco:1},{k:'cps',l:'Classe primo soccorso',t:'select',opts:[['','—'],['A','A'],['B','B'],['C','C']],half:1},{k:'cai',l:'Classe antincendio',t:'select',opts:[['','—'],['Livello 1','Livello 1'],['Livello 2','Livello 2'],['Livello 3','Livello 3']],half:1},
@@ -666,12 +666,12 @@ function cliForm(id){const c=id?S.clienti[id]:{};const v0={...(c.registro||{}),.
 
   {k:'s4',t:'sez',l:'Altro'},{k:'note',l:'Note',t:'textarea',rows:2}],v0,
   async v=>{const nid=id||uid(),base={},reg={...(c.registro||{})};let cambiato=false;
-   v.indirizzo=normInd(v.indirizzo);v.up=normInd(v.up);v.rspp_via=normVia(v.rspp_via);v.ateco=atecoLab(v.ateco);v.nome=v.nome.trim();
+   v.indirizzo=normInd(v.indirizzo);v.up=normInd(v.up);v.rspp_via=normVia(v.rspp_via);v.ateco=atecoLab(v.ateco);v.nome=v.nome.trim();v.job=String(v.job||'').replace(/\D/g,'');
    for(const k of ['dl','resp','rspp','medico','rls'])v[k]=window.CF?CF.capName((v[k]||'').toLowerCase()):v[k];
    v.formazione=[];for(const k of ['addetti','addetti_ps'])v[k]=(v[k]||[]).map(o=>({...o,nome:window.CF?CF.capName((o.nome||'').toLowerCase()):o.nome}));
    const vec=c.registro||{};for(const [k,x] of Object.entries(v)){if(CLI_BASE.includes(k))base[k]=x;else{if(JSON.stringify(vec[k]??'')!==JSON.stringify(x))cambiato=true;reg[k]=x}}
    if(id&&cambiato){reg.modificato=today();reg.revs=[...new Set([...(reg.revs||[]),today()])]}if(JSON.stringify(aRighe(vec.addetti,['nome','tel','qualifica','nomina','form']).map(o=>[o.nome,o.livello,o.form,o.esito]))!==JSON.stringify(reg.addetti.map(o=>[o.nome,o.livello,o.form,o.esito])))reg.formAgg=today();
-   const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(!id)location.hash='#cliente-'+nid},
+   const ora={...(id?{}:{creato:today()}),...c,...base,registro:reg};await put('clienti',nid,ora);toast('Dati salvati');if(id)aggiornaRegistro(nid,true);if(ora.job&&(ora.job!==(c.job||'')||!ora.dropbox))dbxDaJob(nid);if(!id)location.hash='#cliente-'+nid},
   id?{wide:true,del:async()=>{await del('clienti',id);location.hash='#clienti'},delMsg:'Eliminare il cliente? I suoi presidi e interventi restano nell’archivio ma non saranno più collegati a un cliente.'}:{wide:true});
  // RSPP: suggerimenti dagli RSPP delle impostazioni e dal datore di lavoro; scegliendone uno si compilano i recapiti vuoti
  const rs=$('#f_rspp'),dlI=$('#f_dl'),dlL=$('#dl_rspp');
@@ -708,6 +708,11 @@ const dbxProposte=(nome,cart,k=8)=>cart.map(n=>({n,s:dbxScore(nome,n)})).filter(
 const dbxJob=n=>(/^\s*(\d+)/.exec(n||'')||[])[1]||'';
 const dbxNum=cart=>Math.max(0,...cart.map(n=>+dbxJob(n)||0))+1;
 const DBX_ICO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+async function dbxDaJob(cid){if(!dbxOn())return;const c=S.clienti[cid];if(!c||!c.job)return;
+ try{const el=await dbxElenco(true),f=el.cartelle.filter(n=>dbxJob(n)===c.job);const cur=S.clienti[cid];
+  if(f.length===1){if(cur.dropbox!==f[0]){await put('clienti',cid,{...cur,dropbox:f[0]});toast('Cartella Dropbox abbinata: '+f[0])}}
+  else if(f.length>1)toast('Su Dropbox ci sono '+f.length+' cartelle con il job '+c.job+': scegli quella giusta dalla pagina del cliente');
+  else toast('Su Dropbox non c’è ancora una cartella con il job '+c.job+': puoi crearla dalla pagina del cliente')}catch(_){}}
 async function dbxCli(cid,poi){const c=S.clienti[cid];if(!c)return;
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg" role="dialog" aria-modal="true" aria-labelledby="dxT"><h3 id="dxT" style="margin-bottom:2px">Cartella Dropbox</h3><p class="mut" style="margin:0 0 12px">${esc(c.nome)}${c.dropbox?` · ora è <b style="font-weight:500">${esc(c.dropbox)}</b>`:' · non ancora abbinato'}</p>
  <label class="fl" for="dxQ"><span>Cerca la cartella del cliente</span><input id="dxQ" value="${esc(c.nome)}" autocomplete="off"></label>
@@ -715,17 +720,17 @@ async function dbxCli(cid,poi){const c=S.clienti[cid];if(!c)return;
  ${uff()?`<details class="dxn" id="dxN"><summary>Non c’è? Crea una nuova cartella</summary><div class="dxrow"><label class="fl" for="dxJ"><span>Numero job</span><input id="dxJ" inputmode="numeric" autocomplete="off"></label><label class="fl" for="dxNm"><span>Nome azienda</span><input id="dxNm" value="${esc(c.nome)}" autocomplete="off"></label></div><p class="hint" id="dxPv" style="margin:0 0 10px"></p><button type="button" class="b2" id="dxC">Crea e abbina</button></details>`:''}
  <div class="acts">${c.dropbox?'<button type="button" class="b3 danger" id="dxDel">Togli abbinamento</button>':''}<span class="sp"></span><button type="button" class="b2" id="dxX">${poi?'Indietro':'Chiudi'}</button></div></div></div>`;
  const esci=()=>{close();if(poi)poi()};$('#dxX').onclick=esci;$('#ov').onmousedown=e=>{if(e.target.id==='ov')esci()};
- const salva=async n=>{await put('clienti',cid,{...S.clienti[cid],dropbox:n||''});toast(n?'Cartella abbinata: '+n:'Abbinamento tolto');esci()};
+ const salva=async n=>{await put('clienti',cid,{...S.clienti[cid],dropbox:n||'',...(n&&dbxJob(n)?{job:dbxJob(n)}:{})});toast(n?'Cartella abbinata: '+n:'Abbinamento tolto');esci()};
  if($('#dxDel'))$('#dxDel').onclick=()=>salva('');
  let el;try{el=await dbxElenco()}catch(e){if($('#dxL'))$('#dxL').innerHTML=`<p class="rlock">${esc(e.message||e)}</p>`;return}
  if(!$('#dxL'))return;
  const lista=()=>{const q=$('#dxQ').value.trim(),ql=q.toLowerCase();const r=q?dbxProposte(q,el.cartelle,10).filter(x=>x.s>=.3):[];
   const sub=ql.length>1?el.cartelle.filter(n=>n.toLowerCase().includes(ql)&&!r.some(x=>x.n===n)).slice(0,Math.max(0,10-r.length)).map(n=>({n})):[];
-  const all=[...r,...sub];const usata=n=>Object.entries(S.clienti).find(([k,x])=>k!==cid&&x.dropbox===n);
+  const jb=c.job?el.cartelle.filter(n=>dbxJob(n)===c.job&&![...r,...sub].some(x=>x.n===n)).map(n=>({n})):[];const all=[...jb,...r,...sub].sort((a,b)=>(dbxJob(b.n)===c.job)-(dbxJob(a.n)===c.job));const usata=n=>Object.entries(S.clienti).find(([k,x])=>k!==cid&&x.dropbox===n);
   $('#dxL').innerHTML=all.length?all.map(x=>{const u=usata(x.n);return `<button type="button" class="dxi${x.n===c.dropbox?' on':''}" data-n="${esc(x.n)}">${DBX_ICO}<span>${esc(x.n)}${u?`<small>già abbinata a ${esc(u[1].nome)}</small>`:''}</span></button>`}).join(''):`<p class="hint">Nessuna cartella trovata tra le ${el.cartelle.length} di ${esc(el.radice)}.</p>`;
   $('#dxL').querySelectorAll('.dxi').forEach(b=>b.onclick=()=>salva(b.dataset.n))};
  $('#dxQ').oninput=lista;lista();
- if($('#dxC')){$('#dxJ').value=dbxNum(el.cartelle);const nome=()=>$('#dxJ').value.trim()+'_'+$('#dxNm').value.trim().replace(/[\\/:*?"<>|]/g,'');
+ if($('#dxC')){$('#dxJ').value=c.job&&!el.cartelle.some(x=>dbxJob(x)===c.job)?c.job:dbxNum(el.cartelle);const nome=()=>$('#dxJ').value.trim()+'_'+$('#dxNm').value.trim().replace(/[\\/:*?"<>|]/g,'');
   const pv=()=>{$('#dxPv').textContent='Verrà creata in '+el.radice+': '+nome()};$('#dxJ').oninput=pv;$('#dxNm').oninput=pv;pv();
   $('#dxC').onclick=async()=>{const j=$('#dxJ').value.trim(),n=nome();if(!/^\d+$/.test(j))return toast('Scrivi il numero job, solo cifre');if(!$('#dxNm').value.trim())return toast('Scrivi il nome dell’azienda');
    const st=el.cartelle.find(x=>dbxJob(x)===j);if(st)return toast('Il numero job '+j+' è già usato da «'+st+'»');
@@ -760,13 +765,14 @@ async function dbxAuto(){
  if(!$('#daL'))return;
  const usate=new Set(Object.values(S.clienti).map(c=>c.dropbox).filter(Boolean));
  const righe=Object.entries(S.clienti).filter(([,c])=>!c.dropbox).sort((a,b)=>(a[1].nome||'').localeCompare(b[1].nome||'')).map(([id,c])=>{const p=dbxProposte(c.nome,el.cartelle.filter(n=>!usate.has(n)),4).filter(x=>x.s>=.3);
-  const sel=p[0]&&p[0].s>=.6&&(!p[1]||p[0].s-p[1].s>=.15||p[0].s===1)?p[0].n:'';return {id,c,p,sel}});
+  const fj=c.job?el.cartelle.filter(n=>dbxJob(n)===c.job&&!usate.has(n)):[];if(fj.length===1&&!p.some(x=>x.n===fj[0]))p.unshift({n:fj[0],s:1});
+  const sel=fj.length===1?fj[0]:p[0]&&p[0].s>=.6&&(!p[1]||p[0].s-p[1].s>=.15||p[0].s===1)?p[0].n:'';return {id,c,p,sel}});
  const n0=righe.filter(r=>r.sel).length;
  $('#daL').innerHTML=`<p class="hint" style="margin:0 0 10px">${righe.length} clienti da abbinare · ${n0} con una proposta sicura · ${el.cartelle.length} cartelle in ${esc(el.radice)}</p><div class="scroll"><table class="t stack"><thead><tr><th>Cliente</th><th>Cartella Dropbox</th></tr></thead><tbody>${righe.map(r=>`<tr><td><b style="font-weight:500">${esc(r.c.nome)}</b></td><td><select data-c="${esc(r.id)}" aria-label="Cartella di ${esc(r.c.nome)}"><option value="">— da decidere —</option>${r.p.map(x=>`<option value="${esc(x.n)}"${x.n===r.sel?' selected':''}>${esc(x.n)}</option>`).join('')}</select>${r.p.length?'':'<small class="mut">nessuna cartella simile: abbinala dalla pagina del cliente</small>'}</td></tr>`).join('')}</tbody></table></div>`;
  $('#daS').disabled=false;
  $('#daF').onsubmit=async e=>{e.preventDefault();const sc=[...$('#daL').querySelectorAll('select')].filter(s=>s.value);
   const dup=sc.map(s=>s.value).filter((v,i,a)=>a.indexOf(v)!==i);if(dup.length)return toast('La cartella «'+dup[0]+'» è scelta per più clienti');
-  $('#daS').disabled=true;let n=0;try{for(const s of sc){await put('clienti',s.dataset.c,{...S.clienti[s.dataset.c],dropbox:s.value});n++}toast(n?n+' clienti abbinati':'Nessun abbinamento salvato');close()}catch(_){$('#daS').disabled=false}}}
+  $('#daS').disabled=true;let n=0;try{for(const s of sc){await put('clienti',s.dataset.c,{...S.clienti[s.dataset.c],dropbox:s.value,...(dbxJob(s.value)?{job:dbxJob(s.value)}:{})});n++}toast(n?n+' clienti abbinati':'Nessun abbinamento salvato');close()}catch(_){$('#daS').disabled=false}}}
 async function dbxCarica(cid,tipo,nome,blob){const c=S.clienti[cid];if(!c||!c.dropbox)throw new Error('cliente non abbinato a una cartella Dropbox');
  return SBX.dropbox({azione:'carica',cartella:c.dropbox,tipo,nome,base64:await b64(blob)})}
 function inviaDlg(id,dopo){const i=S.interventi[id];if(!i)return;const c=S.clienti[i.clienteId]||{};const DX=dbxOn();
