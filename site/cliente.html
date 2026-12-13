@@ -81,7 +81,7 @@ table.t{width:100%;border-collapse:collapse;font-size:15px}.t th{text-align:left
 
 <script src="/lib/supabase.js"></script>
 <script src="/lib/sb.js"></script>
-<script src="/lib/registro.js?v=13"></script>
+<script src="/lib/registro.js?v=14"></script>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?.textContent)||''}}).observe(document,{childList:true,subtree:true})</script>
 <script>
 {
@@ -187,7 +187,7 @@ let datiReg=null;async function caricaDatiReg(){if(datiReg)return datiReg;try{da
 function numRappC(i){if(i.numero)return i.numero;const l=D.interventi.slice().sort((a,b)=>(a.data||'').localeCompare(b.data||'')||(a.creato||'').localeCompare(b.creato||''));let n=0;for(const x of l){n=x.numero||n+1;if(x.id===i.id)return n}return n}
 async function apriRapp(i){const w=window.REGISTRO&&REGISTRO.finestra();if(!w)return toast('Il browser ha bloccato la finestra: consenti i popup per questo sito');
  try{const nf='29.04.02.Rapporto di intervento sui presidi antincendio_n.'+String(numRappC(i)).padStart(2,'0')+'_'+(D.cliente.nome||'')+' del '+it(i.data).replace(/\//g,'.');
-  const dr=await caricaDatiReg();await REGISTRO.apri(w,REGISTRO.datiRapportino(i,{cliente:D.cliente,intest:{ragione:dr.ragione_sociale,via:dr.intest_indirizzo,cap:dr.intest_cap_citta},T:tipi(),numLab,OPS,esiti:{conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'},cap:pid=>(D.presidi.find(p=>p.id===pid)||{car:{}}).car?.cap||'',tecnico:(dr.tecnici||{})[i.id]||'',numero:numRappC(i)}),{modello:'rapportino',titolo:'29.04.02.Rapporto di intervento sui presidi antincendio_n.'+String(numRappC(i)).padStart(2,'0')+'_'+(D.cliente.nome||'')+' del '+it(i.data).replace(/\//g,'.'),nota:'Rapportino del '+it(i.data)})}
+  const dr=await caricaDatiReg();await REGISTRO.apri(w,REGISTRO.datiRapportino(i,{cliente:D.cliente,intest:{ragione:dr.ragione_sociale,via:dr.intest_indirizzo,cap:dr.intest_cap_citta},T:tipi(),numLab,OPS,esiti:{conforme:'Conforme','non conforme':'Non conforme',sostituito:'Sostituito',rimosso:'Rimosso'},cap:pid=>(D.presidi.find(p=>p.id===pid)||{car:{}}).car?.cap||'',tecnico:(dr.tecnici||{})[i.id]||'',numero:numRappC(i),firmaTec:(dr.firme_tec||{})[(dr.tec_uid||{})[i.id]]||'',firmaCli:i.firm&&dr.firma_dl&&i.firm.trim().toLowerCase()===(dr.datore_lavoro||'').trim().toLowerCase()?dr.firma_dl:''}),{modello:'rapportino',titolo:'29.04.02.Rapporto di intervento sui presidi antincendio_n.'+String(numRappC(i)).padStart(2,'0')+'_'+(D.cliente.nome||'')+' del '+it(i.data).replace(/\//g,'.'),nota:'Rapportino del '+it(i.data)})}
  catch(e){try{w.close()}catch(_){}toast('Rapportino non disponibile, riprova tra poco')}}
 function rapportino(i){const c=D.cliente,T=tipi(),rr=i.righe||[];
  return `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"><title>Rapportino ${it(i.data)}</title><style>${docCss}</style></head><body><h2>Rapporto di intervento sui presidi antincendio</h2><div>${esc(i.tipo)} · ${it(i.data)}</div>

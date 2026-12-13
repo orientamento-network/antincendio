@@ -7,7 +7,7 @@
   const MM = 'mm';
   // margini del Word (twip → mm): dispari = banda a destra, pari = banda a sinistra (margini speculari)
   const G = { int: 15.01, est: 33.0, top1: 20.0, top2: 15.01, bottom: 30.0, header: 4.0, footer: 25.0 };
-  const CSS = `
+  const CSS = `img.firma{display:inline-block;max-height:13mm;max-width:42mm;vertical-align:middle;mix-blend-mode:multiply}tr.lr img.firma{max-height:7mm;max-width:30mm}
 @page{size:A4;margin:0}
 html,body{margin:0;padding:0}
 body{background:#e9ecef;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Verdana,'DejaVu Sans',sans-serif}
@@ -37,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=13').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=14').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -62,7 +62,16 @@ p.toc .nn{display:inline-block}
     }
     const tw = root.ownerDocument.createTreeWalker(root, NodeFilter.SHOW_TEXT);
     const nodi = []; while (tw.nextNode()) if (tw.currentNode.nodeValue.includes('{{')) nodi.push(tw.currentNode);
-    for (const n of nodi) n.nodeValue = n.nodeValue.replace(/\{\{(\w+)\}\}/g, (_, k) => dati[k] == null ? '' : String(dati[k]));
+    // un segnaposto il cui valore è un'immagine (firma in PNG) diventa un'immagine
+    // '@f:<id>' = firma presa dall'elenco dati.firme_tec (così ogni firma è salvata una volta sola)
+    const vf = v => typeof v === 'string' && v.startsWith('@f:') ? ((dati.firme_tec || {})[v.slice(3)] || '') : v;
+    const img = v => typeof (v = vf(v)) === 'string' && /^data:image\//.test(v);
+    for (const n of nodi) {
+      if (!/\{\{(\w+)\}\}/.test(n.nodeValue) || ![...n.nodeValue.matchAll(/\{\{(\w+)\}\}/g)].some(m => img(dati[m[1]]))) { n.nodeValue = n.nodeValue.replace(/\{\{(\w+)\}\}/g, (_, k) => dati[k] == null ? '' : String(vf(dati[k]))); continue }
+      const fr = n.ownerDocument.createDocumentFragment();
+      n.nodeValue.split(/(\{\{\w+\}\})/).forEach(p => { const m = p.match(/^\{\{(\w+)\}\}$/); if (m && img(dati[m[1]])) { const im = n.ownerDocument.createElement('img'); im.className = 'firma'; im.alt = 'Firma'; im.src = vf(dati[m[1]]); fr.appendChild(im) } else fr.appendChild(n.ownerDocument.createTextNode(m ? (dati[m[1]] == null ? '' : String(vf(dati[m[1]]))) : p)) });
+      n.parentNode.replaceChild(fr, n);
+    }
   }
   // attende il caricamento delle immagini (al massimo 8 secondi)
   const immagini = el => Promise.race([Promise.all([...el.querySelectorAll('img')].map(i => i.complete ? 0 : new Promise(r => { i.addEventListener('load', r); i.addEventListener('error', r) }))), new Promise(r => setTimeout(r, 8000))]);
@@ -253,7 +262,7 @@ p.toc .nn{display:inline-block}
     return {
       ragione_sociale: (x.intest && x.intest.ragione) || c.nome || '', intest_indirizzo: (x.intest && x.intest.via) || c.indirizzo || '', intest_cap_citta: (x.intest && x.intest.cap) || '',
       numero: x.numero ? String(x.numero).padStart(2, '0') : '',
-      cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), data_pt: it(i.data).replace(/\//g, '.'), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '',
+      cliente: c.nome || '', indirizzo: c.indirizzo || '', data: it(i.data), data_pt: it(i.data).replace(/\//g, '.'), tipo: i.tipo || 'Intervento', tecnico: x.tecnico || '', firmatario: i.firm || '', firma_tecnico: x.firmaTec || '', firma_cliente: x.firmaCli || '',
       riepilogo: rr.length + (rr.length === 1 ? ' presidio' : ' presidi') + ': ' + rie,
       righe: rr.map(r => { const cap = x.cap ? x.cap(r.pid) : ''; return {
         n: x.numLab(r), presidio: ((x.T[r.tipo] && x.T[r.tipo].nome) || r.tipo || '') + (cap ? ' ' + cap : ''), matricola: r.matricola || '—', ubicazione: r.ubic || '',
