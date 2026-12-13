@@ -901,7 +901,7 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
    intervento:r.esito==='sostituito'?'Sostituzione':r.esito==='rimosso'?'Rimozione':((r.ops||[]).map(o=>OPSH[o]||o).join(', ')||i.tipo||''),
    esito:ESL[r.esito]||r.esito||'',scadenza:due?it(due):'',firma:S.firme[i.tecnico]?'@f:'+i.tecnico:nm(i.tecnico)}})}));
  const nc=[];ints.forEach(i=>(i.righe||[]).filter(r=>r.esito==='non conforme').forEach(r=>nc.push(`${it(i.data)} – ${numTxt(r)} ${T[r.tipo]?.nome||''}${r.ubic?' ('+r.ubic+')':''}: ${r.note||'non conforme'}`)));
- const non_conformita=[...nc,...Array(Math.max(0,10-nc.length)).fill('')].map((testo,k)=>({n:k+1,testo}));
+ const non_conformita=nc.length?nc.map((testo,k)=>({n:k+1,testo})):[{n:'—',testo:'Nessuna non conformità riscontrata.'}];
  return {ragione_sociale:g.ragione,sede_legale:sl,unita_produttiva:g.up||sl,intest_indirizzo:g.sl_via||'',intest_cap_citta:g.sl_cap||'',
   data_emissione:it(regDate(cid).em),rev_n:regNum(regDate(cid).n),email_sede:/varese/i.test(sedeCliente(cid))?'varese@orientamento-group.com':'service@orientamento-group.com',data_revisione:it(regDate(cid).ult),nome_file:regNome(cid),codice_ateco:g.ateco||'',cf_piva:[...new Set([S.clienti[cid]?.cf,g.piva].filter(Boolean))].join(' / '),classe_primo_soccorso:g.cps||'',classe_antincendio:g.cai||'',
   unita_operativa:g.uo||g.ragione,attivita_uo:g.attivita||'',telefono:g.tel||'',email:g.email||'',
