@@ -2,7 +2,7 @@
 <html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Sicurtech Antincendio</title>
 <link rel="icon" href="/favicon.ico?v=3" sizes="any"><link rel="icon" href="/favicon.svg?v=3" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png?v=3"><link rel="stylesheet" href="/lib/fonts.css">
-<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=17"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js?v=3"></script>
+<script src="/lib/supabase.js"></script><script src="/lib/sb.js"></script><script src="/lib/cf.js?v=1"></script><script src="/lib/registro.js?v=18"></script><script src="/lib/datepick.js?v=3"></script><script src="/lib/shim.js?v=3"></script>
 <style>
 /* VOICE: gestionale di lavoro, calmo e preciso, nello stile del sito Campus
    IDEA: superfici bianche morbide su fondo pietra chiaro, come schede appoggiate su un banco
@@ -602,8 +602,8 @@ function vInterventi(){const all=Object.entries(S.interventi).filter(([,i])=>uff
 function showInt(id){const i=S.interventi[id];if(!i)return;const T=tipi();
  $('#modal').innerHTML=`<div class="ov" id="ov"><div class="dlg wide" role="dialog" aria-modal="true"><h3>Rapportino del ${it(i.data)} · ${esc(cliN(i.clienteId))}</h3><div class="info" style="width:100%"><div><span>Tipo</span>${esc(i.tipo)}</div><div><span>Tecnico</span>${esc(nm(i.tecnico))}</div><div><span>Firmato dal cliente</span>${esc(i.firm||'—')}</div>${i.note?`<div><span>Note</span>${esc(i.note)}</div>`:''}</div>
  <div class="scroll" style="width:100%"><table class="t stack"><thead><tr><th>N.</th><th>Presidio</th><th>Ubicazione</th><th>Operazioni</th><th>Esito</th><th>Note</th></tr></thead><tbody>${(i.righe||[]).map(r=>`<tr><td><b>${esc(numLab(r))}</b></td><td>${esc(T[r.tipo]?.nome||r.tipo)}<small>${r.matricola?'matr. '+esc(r.matricola):''}</small></td><td>${esc(r.ubic)}</td><td>${(r.ops||[]).map(k=>esc(OPSH[k])).join(', ')}</td><td>${chip(r.esito==='conforme'?'ok':r.esito==='sostituito'?'vic':r.esito==='rimosso'?'nd':'sc',r.esito)}</td><td>${esc(r.note)}${r.nuovaMatr?`<small>Nuova matr. ${esc(r.nuovaMatr)}</small>`:''}</td></tr>`).join('')}</tbody></table></div>
- ${i.mail?`<p class="hint">Mail inviata il ${it(i.mail.data)} a ${esc(i.mail.a)}</p>`:''}<div class="acts">${uff()?'<button class="b3 danger" id="iDel">Elimina rapportino</button>':''}<span class="sp"></span><button class="b2" id="iEd">Modifica rapportino</button>${dl?'<button class="b2" id="iDl">Apri rapportino</button>':''}<button class="b2" id="iMail">${i.mail?'Invia di nuovo':'Invia mail'}</button><button class="b" id="iX">Chiudi</button></div></div></div>`;
- $('#iMail').onclick=()=>mailDlg(id);$('#iEd').onclick=()=>editRapp(id);if(dl)$('#iDl').onclick=()=>dlRapp(id);
+ ${i.mail?`<p class="hint">Inviato al cliente il ${it(i.mail.data)} a ${esc(i.mail.a)}${i.mail.doc?' ('+esc(i.mail.doc.join(' e '))+')':''}</p>`:''}<div class="acts">${uff()?'<button class="b3 danger" id="iDel">Elimina rapportino</button>':''}<span class="sp"></span><button class="b2" id="iEd">Modifica rapportino</button>${dl?'<button class="b2" id="iDl">Apri rapportino</button>':''}<button class="b2" id="iMail">${i.mail?'Invia di nuovo al cliente':'Invia al cliente'}</button><button class="b" id="iX">Chiudi</button></div></div></div>`;
+ $('#iMail').onclick=()=>inviaDlg(id);$('#iEd').onclick=()=>editRapp(id);if(dl)$('#iDl').onclick=()=>dlRapp(id);
  $('#iX').onclick=close;$('#ov').onmousedown=e=>{if(e.target.id==='ov')close()};
 
  if(uff())$('#iDel').onclick=async()=>{if(await ask('Eliminare il rapportino? Le date già aggiornate sui presidi restano invariate.')){close();const c=i.clienteId;await del('interventi',id);if(window.SB)SB.storage.from(RG).remove([c+'/rapportini/'+id+'.pdf']).catch(()=>{});aggiornaRegistro(c,true)}}}
@@ -679,6 +679,42 @@ function mailTesto(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{},rr=
  return `Gentile ${c.referente||'Cliente'},\n\nin allegato il rapporto dell'intervento di ${String(i.tipo).toLowerCase()} eseguito il ${it(i.data)}${c.indirizzo?' presso '+c.indirizzo:''}.\n\nPresidi verificati: ${rr.length} (conformi ${rr.filter(r=>r.esito==='conforme').length}, non conformi ${rr.filter(r=>r.esito==='non conforme').length}, sostituiti ${rr.filter(r=>r.esito==='sostituito').length}).`+
  (an.length?`\n\nSegnaliamo:\n`+an.map(r=>`- ${numTxt(r)} ${T[r.tipo]?.nome||r.tipo}${r.ubic?' ('+r.ubic+')':''}: ${r.esito==='non conforme'?'non conforme, posto fuori servizio':'sostituito'}${r.note?' – '+r.note:''}`).join('\n'):'')+
  `\n\nVi ricordiamo di annotare l'intervento nel registro dei controlli antincendio.\n\nCordiali saluti`}
+// invio al cliente, dalla casella dello studio: rapportino e/o registro in PDF allegati, testo già pronto e modificabile
+const SEDE_CONT={Messina:{mail:'service@orientamento-group.com',tel:'090 9392041'},Varese:{mail:'varese@orientamento-group.com',tel:'345 4667201'}};
+function inviaTesto(id,conR,conG){const i=S.interventi[id],c=S.clienti[i.clienteId]||{},rr=i.righe||[],T=tipi(),nc=rr.filter(r=>r.esito==='non conforme'),so=rr.filter(r=>r.esito==='sostituito'),sd=sedeCliente(i.clienteId),k=SEDE_CONT[sd]||SEDE_CONT.Messina,rd=regDate(i.clienteId);
+ const cosa=[conR&&`il rapporto di intervento n. ${String(numRapp(id)).padStart(2,'0')} del ${it(i.data)} (${String(i.tipo||'intervento').toLowerCase()})`,conG&&`il registro dei controlli antincendio aggiornato (rev. ${regNum(rd.n)})`].filter(Boolean).join(' e ');
+ return `Gentile Cliente,\n\nin allegato vi trasmettiamo ${cosa}${c.indirizzo?' relativo alla sede di '+c.indirizzo:''}.`+
+  (conR?`\n\nPresidi verificati: ${rr.length} – conformi ${rr.filter(r=>r.esito==='conforme').length}${nc.length?', non conformi '+nc.length:''}${so.length?', sostituiti '+so.length:''}.`+
+   (nc.length?`\n\nPresidi non conformi, posti fuori servizio:\n`+nc.map(r=>`- ${numTxt(r)} ${T[r.tipo]?.nome||r.tipo}${r.ubic?' ('+r.ubic+')':''}${r.note?': '+r.note:''}`).join('\n'):''):'')+
+  (conG?`\n\nVi ricordiamo di conservare il registro presso l’unità produttiva e di renderlo disponibile in caso di controllo.`:'')+
+  `\n\nRestiamo a disposizione per qualsiasi chiarimento.\n\nCordiali saluti\n\nSicurtech – Orientamento Group s.r.l.\nSede di ${sd} · ${k.mail} · Tel. ${k.tel}`}
+const b64=blob=>new Promise((ok,ko)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=ko;r.readAsDataURL(blob)});
+function inviaDlg(id,dopo){const i=S.interventi[id];if(!i)return;const c=S.clienti[i.clienteId]||{};
+ if(!(window.SBX&&SBX.avviso&&mode==='db')){mailDlg(id);return}
+ const oggF=(r,g)=>[r&&`Rapporto di intervento n. ${String(numRapp(id)).padStart(2,'0')} del ${it(i.data)}`,g&&`Registro antincendio rev. ${regNum(regDate(i.clienteId).n)}`].filter(Boolean).join(' e ')+' – '+(c.nome||'');
+ $('#modal').innerHTML=`<div class="ov" id="ov"><form class="dlg wide" id="ivF" role="dialog" aria-modal="true" aria-labelledby="ivT"><h3 id="ivT">${dopo?'Rapportino salvato · inviarlo al cliente?':'Invia al cliente'}</h3>
+ <p class="mut" style="margin:0 0 12px">${esc(c.nome||'')} · la mail parte da Sicurtech con i documenti in PDF allegati; una copia arriva alla sede di ${esc(sedeCliente(i.clienteId))}.</p>
+ <fieldset class="fl chk"><legend>Cosa inviare</legend><div class="chg"><label><input type="checkbox" id="ivR" checked> Rapportino n. ${String(numRapp(id)).padStart(2,'0')} del ${it(i.data)}</label><label><input type="checkbox" id="ivG" checked> Registro antincendio aggiornato</label></div></fieldset>
+ <label class="fl" for="ivA"><span>Destinatari *</span><input id="ivA" value="${esc(c.email||'')}" placeholder="email del cliente; più indirizzi separati da virgola" autocomplete="off"></label>
+ <label class="fl" for="ivO"><span>Oggetto</span><input id="ivO" value="${esc(oggF(1,1))}"></label>
+ <label class="fl" for="ivX"><span>Messaggio</span><textarea id="ivX" rows="11">${esc(inviaTesto(id,1,1))}</textarea></label>
+ <p id="ivS" class="hint" role="status" style="min-height:1.2em;margin:0"></p>
+ <div class="acts"><button type="button" class="b2" id="ivN">${dopo?'Non ora':'Annulla'}</button><span class="sp"></span><button type="submit" class="b" id="ivI">Invia</button></div></form></div>`;
+ let tocc=false;$('#ivX').addEventListener('input',()=>tocc=true);let toccO=false;$('#ivO').addEventListener('input',()=>toccO=true);
+ const agg=()=>{const r=$('#ivR').checked,g=$('#ivG').checked;if(!toccO)$('#ivO').value=oggF(r,g);if(!tocc&&(r||g))$('#ivX').value=inviaTesto(id,r,g);$('#ivI').disabled=!(r||g)};
+ $('#ivR').onchange=agg;$('#ivG').onchange=agg;
+ const fine=()=>{close();if(dopo)showInt(id)};$('#ivN').onclick=fine;
+ $('#ivF').onsubmit=async e=>{e.preventDefault();const a=$('#ivA').value.split(/[,;\s]+/).map(x=>x.trim()).filter(Boolean);
+  if(!a.length||a.some(x=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(x)))return toast('Controlla l’indirizzo email del destinatario');
+  const r=$('#ivR').checked,g=$('#ivG').checked;if(!r&&!g)return;const st=$('#ivS'),bt=$('#ivI');bt.disabled=true;$('#ivN').disabled=true;
+  try{const all=[];
+   if(r){st.textContent='Preparazione del rapportino…';const x=await REGISTRO.pdf(rappDati(id),{modello:'rapportino',titolo:rappName(id).replace(/\.html$/,''),scala:1.8,qualita:.82,avanz:(k,n)=>st.textContent=`Preparazione del rapportino: pagina ${k} di ${n}…`});all.push({nome:rappName(id).replace(/\.html$/,'')+'.pdf',base64:await b64(x.blob)})}
+   if(g){st.textContent='Preparazione del registro…';const x=await REGISTRO.pdf(regDati(i.clienteId),{titolo:regNome(i.clienteId),scala:1.3,qualita:.7,avanz:(k,n)=>st.textContent=`Preparazione del registro: pagina ${k} di ${n}…`});all.push({nome:regNome(i.clienteId)+'.pdf',base64:await b64(x.blob)})}
+   st.textContent='Invio in corso…';
+   const res=await SBX.avviso({tipo:'documenti',sede:sedeCliente(i.clienteId),a,oggetto:$('#ivO').value.trim(),testo:$('#ivX').value,allegati:all});
+   await put('interventi',id,{...S.interventi[id],mail:{data:today(),a:a.join(', '),doc:[r&&'rapportino',g&&'registro'].filter(Boolean)}});
+   toast('Mail inviata a '+(res.a||a.join(', ')));fine()}
+  catch(er){st.textContent='';bt.disabled=false;$('#ivN').disabled=false;toast('Mail non inviata: '+(er.message||er))}}}
 function mailDlg(id){const i=S.interventi[id],c=S.clienti[i.clienteId]||{};
  form('Invia il rapportino per mail',[{k:'a',l:'Destinatario',t:'email',req:1,ph:'email del cliente'},{k:'ogg',l:'Oggetto',req:1},{k:'txt',l:'Testo',t:'textarea',rows:10}],
   {a:c.email||'',ogg:`Rapportino intervento antincendio del ${it(i.data)} – ${c.nome||''}`,txt:mailTesto(id)},
@@ -836,7 +872,7 @@ async function salvaRapp(){if(R&&R.editId)return salvaModifica();const ent=Objec
   // visita in agenda già prevista per questo controllo (anche se il rapportino non è partito dall'agenda): entro 30 giorni prima o dopo la data → fatta
   const chiuse=[R.agendaId];if(!R.agendaId){const d0=pd(doc.data);for(const [k,a] of Object.entries(S.agenda))if(a.clienteId===doc.clienteId&&a.stato!=='fatto'&&Math.abs((pd(a.data)-d0)/864e5)<=30){await put('agenda',k,{...a,stato:'fatto',interventoId:id});chiuse.push(k)}}
   const av=await visitaAuto(doc.clienteId,doc.tecnico,doc.data,upd,chiuse);
-  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato'+(av?' · prossima visita in agenda il '+it(av):''));docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>showInt(id),50)
+  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato'+(av?' · prossima visita in agenda il '+it(av):''));docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>window.SBX&&SBX.avviso&&mode==='db'?inviaDlg(id,true):showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva rapportino'}}}
 
 // dopo un rapportino: la visita successiva va in agenda da sola, alla prima scadenza futura dei presidi del cliente

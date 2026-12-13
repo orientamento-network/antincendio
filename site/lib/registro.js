@@ -37,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=17').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=18').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
@@ -273,5 +273,28 @@ p.toc .nn{display:inline-block}
       note_blocco: i.note ? [{ testo: i.note }] : [],
     };
   }
-  window.REGISTRO = { finestra, apri, datiRapportino };
+  // PDF da allegare alle mail: il documento si impagina in una cornice nascosta e ogni pagina diventa un'immagine A4
+  const caricati = {};
+  const carica = src => caricati[src] || (caricati[src] = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ko(new Error('Libreria PDF non caricata')); document.head.appendChild(sc) }));
+  async function pdf(dati, opz = {}) {
+    await carica('/lib/html2canvas.min.js'); await carica('/lib/jspdf.umd.min.js');
+    const fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
+    fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1400px;border:0';
+    document.body.appendChild(fr);
+    try {
+      await apri(fr.contentWindow, dati, Object.assign({}, opz, { stampa: false }));
+      const d = fr.contentDocument, pagine = [...d.querySelectorAll('.page')];
+      const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      doc.setProperties({ title: opz.titolo || 'Documento', creator: 'Sicurtech · Orientamento Group s.r.l.' });
+      for (let k = 0; k < pagine.length; k++) {
+        const c = await window.html2canvas(pagine[k], { scale: opz.scala || 1.6, backgroundColor: '#ffffff', logging: false, useCORS: true });
+        if (k) doc.addPage();
+        doc.addImage(c.toDataURL('image/jpeg', opz.qualita || 0.8), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        if (opz.avanz) opz.avanz(k + 1, pagine.length);
+      }
+      return { blob: doc.output('blob'), pagine: pagine.length };
+    } finally { fr.remove() }
+  }
+  window.REGISTRO = { finestra, apri, datiRapportino, pdf };
 })();

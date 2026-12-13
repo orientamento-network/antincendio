@@ -1,5 +1,7 @@
 // Sicurtech Antincendio · funzione "avvisi"
-// Manda una mail quando un articolo di un magazzino va sotto la scorta minima o si esaurisce.
+// 1) Manda una mail quando un articolo di un magazzino va sotto la scorta minima o si esaurisce.
+// 2) (tipo "documenti") Manda al cliente rapportino e/o registro in PDF dopo un intervento,
+//    con copia nascosta alla sede e risposte indirizzate alla sede.
 //   Magazzino di Varese  → varese@orientamento-group.com
 //   Magazzino di Messina → service@orientamento-group.com
 // Parte dalla casella Google indicata nei segreti, tramite Gmail (porta 465).
@@ -48,6 +50,33 @@ Deno.serve(async (req) => {
 
     const b = await req.json();
     const sede = b.sede === "Varese" ? "Varese" : "Messina";
+
+    // ---- documenti al cliente ----
+    if (b.tipo === "documenti") {
+      const ok = (e: string) => /^[^\s@,;<>]+@[^\s@,;<>]+\.[^\s@,;<>]+$/.test(e);
+      const a = (Array.isArray(b.a) ? b.a : String(b.a || "").split(/[,;\s]+/)).map((x: string) => String(x).trim()).filter(Boolean);
+      if (!a.length || a.length > 6 || !a.every(ok)) return json({ error: "Controlla gli indirizzi email del destinatario" }, 400);
+      const all = (Array.isArray(b.allegati) ? b.allegati : []).slice(0, 4).map((x: Record<string, unknown>) => ({
+        filename: t(x.nome, 180).replace(/[\\/:*?"<>|]/g, "") || "documento.pdf", content: String(x.base64 || ""), encoding: "base64", contentType: "application/pdf",
+      })).filter((x: { content: string }) => x.content);
+      if (!all.length) return json({ error: "Nessun allegato" }, 400);
+      const peso = all.reduce((n: number, x: { content: string }) => n + x.content.length * 0.75, 0);
+      if (peso > 20 * 1024 * 1024) return json({ error: "Allegati troppo pesanti (oltre 20 MB)" }, 400);
+      const oggetto = t(b.oggetto, 250) || "Documenti antincendio";
+      const testo = t(b.testo, 8000);
+      const htmlD = `<!DOCTYPE html><html lang="it"><head><meta charset="utf-8"></head><body style="margin:0;padding:0;background:#f1ede6">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f1ede6"><tr><td align="center" style="padding:28px 14px">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:620px;background:#fff;border:1px solid #e7e1d6;border-radius:18px"><tr><td style="padding:28px 26px">
+<div style="width:44px;height:4px;background:#c42424;border-radius:4px;margin-bottom:18px"></div>
+<div style="font-family:Helvetica,Arial,sans-serif;font-size:15px;line-height:1.6;color:#1b1b1d">${esc(testo).replace(/\n/g, "<br>")}</div>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:13px;color:#777;margin:20px 0 0;border-top:1px solid #eee;padding-top:12px">In allegato: ${all.map((x: { filename: string }) => esc(x.filename)).join(" · ")}</p>
+</td></tr></table>
+<p style="font-family:Helvetica,Arial,sans-serif;font-size:12px;color:#8a8a8a;margin:16px 0 0">Sicurtech · un marchio di Orientamento Group s.r.l.</p>
+</td></tr></table></body></html>`;
+      const txD = nodemailer.createTransport({ host: "smtp.gmail.com", port: 465, secure: true, auth: { user, pass } });
+      await txD.sendMail({ from: `"Sicurtech · Orientamento" <${user}>`, to: a.join(", "), bcc: DEST[sede], replyTo: DEST[sede], subject: oggetto, text: testo, html: htmlD, attachments: all });
+      return json({ ok: true, a: a.join(", ") });
+    }
     const righe = (Array.isArray(b.articoli) ? b.articoli : []).slice(0, 50).map((a: Record<string, unknown>) => ({
       codice: t(a.codice, 40), nome: t(a.nome), um: t(a.um, 10) || "pz", fornitore: t(a.fornitore, 120),
       giacenza: a.giacenza, minimo: a.minimo, esaurito: !!a.esaurito,
