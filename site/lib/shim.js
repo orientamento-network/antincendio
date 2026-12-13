@@ -167,8 +167,19 @@
     if (!r.ok || j.error) throw new Error(j.error || 'Mail non inviata');
     return j;
   }
+  // archivio su Dropbox (funzione "dropbox")
+  async function dropbox(body) {
+    const { data: s } = await SB.auth.getSession();
+    let r;
+    try { r = await fetch(SB_URL + '/functions/v1/dropbox', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SB_KEY, Authorization: 'Bearer ' + (s.session && s.session.access_token) }, body: JSON.stringify(body) }); }
+    catch (_) { throw new Error('Dropbox non raggiungibile: controlla la connessione o che la funzione «dropbox» sia pubblicata in Supabase'); }
+    let j = {}; try { j = await r.json() } catch (_) {}
+    if (r.status === 404) throw new Error('La funzione «dropbox» non è ancora pubblicata in Supabase');
+    if (!r.ok || j.error) throw new Error(j.error || 'Operazione Dropbox non riuscita');
+    return j;
+  }
   window.SBX = {
-    avviso,
+    avviso, dropbox,
     get me() { return ME },
     invita: (email, ruolo, cliente_id, nome) => funzione({ azione: 'invita', email, ruolo, cliente_id, nome }),
     reinvia: (email, ruolo, cliente_id) => funzione({ azione: 'reinvia', email, ruolo, cliente_id }),
