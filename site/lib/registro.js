@@ -273,25 +273,130 @@ p.toc .nn{display:inline-block}
       note_blocco: i.note ? [{ testo: i.note }] : [],
     };
   }
-  // PDF da allegare alle mail: il documento si impagina in una cornice nascosta e ogni pagina diventa un'immagine A4
+  // PDF da allegare alle mail e da archiviare: il documento si impagina in una cornice nascosta come a schermo,
+  // poi ogni pagina si ridisegna nel PDF come testo vero (nitido, leggero, selezionabile) con le stesse posizioni:
+  // sfondi, bordi, immagini e ogni parola esattamente dove il browser l'ha messa.
   const caricati = {};
   const carica = src => caricati[src] || (caricati[src] = new Promise((ok, ko) => { const sc = document.createElement('script'); sc.src = src; sc.onload = ok; sc.onerror = () => ko(new Error('Libreria PDF non caricata')); document.head.appendChild(sc) }));
+  const FONTI = { normal: 'DejaVuSans', bold: 'DejaVuSans-Bold', italic: 'DejaVuSans-Oblique', bolditalic: 'DejaVuSans-BoldOblique' };
+  let fontiB64 = null;
+  const fonti = () => fontiB64 || (fontiB64 = Promise.all(Object.entries(FONTI).map(async ([st, n]) => {
+    const r = await fetch('/lib/fonti/' + n + '.ttf'); if (!r.ok) throw new Error('Caratteri PDF non caricati');
+    const u = new Uint8Array(await r.arrayBuffer()); let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+    return [st, n, btoa(bin)];
+  })).catch(e => { fontiB64 = null; throw e }));
+  const rgb = c => { const m = /rgba?\(([^)]+)\)/.exec(c || ''); if (!m) return null; const v = m[1].split(/[ ,\/]+/).filter(Boolean).map(Number); if (v.length > 3 && v[3] === 0) return null; return v.slice(0, 3) };
+  async function immagine(img, cache) {
+    if (cache.has(img.src)) return cache.get(img.src);
+    let url = img.src, fmt = 'PNG';
+    if (/^data:image\/jpe?g/i.test(url)) fmt = 'JPEG';
+    else if (!/^data:image\/png/i.test(url)) {
+      const jpg = /\.jpe?g(\?|$)/i.test(url), c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d'); if (jpg) { g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height) } g.drawImage(img, 0, 0);
+      url = jpg ? c.toDataURL('image/jpeg', .85) : c.toDataURL('image/png'); if (jpg) fmt = 'JPEG';
+    }
+    const x = { url, fmt, alias: 'im' + cache.size }; cache.set(img.src, x); return x;
+  }
+  async function disegna(doc, pag, win, cache) {
+    const P = pag.getBoundingClientRect(), k = 210 / P.width, X = v => (v - P.left) * k, Y = v => (v - P.top) * k;
+    const visibile = el => { const cs = win.getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none' && +cs.opacity !== 0 };
+    const tutti = [pag, ...pag.querySelectorAll('*')].filter(el => !el.closest('script,style,template'));
+    const fondo = el => el.tagName === 'IMG' && (el.classList.contains('bg') || (/absolute|fixed/.test(win.getComputedStyle(el).position) && parseInt(win.getComputedStyle(el).zIndex) < 0));
+    const img = async el => {
+      if (!el.complete || !el.naturalWidth || !visibile(el)) return;
+      const r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+      try { const im = await immagine(el, cache); doc.addImage(im.url, im.fmt, X(r.left), Y(r.top), r.width * k, r.height * k, im.alias, 'FAST') } catch (_) { /* immagine non leggibile: si salta */ }
+    };
+    // 0) immagine di sfondo della pagina (grafica dello studio)
+    for (const el of tutti) if (fondo(el)) await img(el);
+    // 1) sfondi
+    for (const el of tutti) {
+      const cs = win.getComputedStyle(el), c = rgb(cs.backgroundColor); if (!c || el === pag) continue;
+      for (const r of el.getClientRects()) if (r.width && r.height) { doc.setFillColor(...c); doc.rect(X(r.left), Y(r.top), r.width * k, r.height * k, 'F') }
+    }
+    // 2) bordi (le tabelle a bordi uniti mettono la linea a cavallo del bordo della cella)
+    for (const el of tutti) {
+      const cs = win.getComputedStyle(el); if (cs.display === 'inline' && el.tagName !== 'IMG') { /* bordi inline rari: si disegnano lo stesso */ }
+      const r = el.getBoundingClientRect(); if (!r.width && !r.height) continue;
+      const uniti = /^(TD|TH)$/.test(el.tagName) && win.getComputedStyle(el.closest('table')).borderCollapse === 'collapse';
+      for (const [lato, o] of [['Top', 'h'], ['Bottom', 'h'], ['Left', 'v'], ['Right', 'v']]) {
+        const w = parseFloat(cs['border' + lato + 'Width']) || 0, st = cs['border' + lato + 'Style'], c = rgb(cs['border' + lato + 'Color']);
+        if (!w || !c || st === 'none' || st === 'hidden') continue;
+        doc.setFillColor(...c);
+        const sp = w * k, off = uniti ? -w / 2 : 0;
+        if (lato === 'Top') doc.rect(X(r.left + (uniti ? -w / 2 : 0)), Y(r.top + off), (r.width + (uniti ? w : 0)) * k, sp, 'F');
+        else if (lato === 'Bottom') doc.rect(X(r.left + (uniti ? -w / 2 : 0)), Y(r.bottom - w - off), (r.width + (uniti ? w : 0)) * k, sp, 'F');
+        else if (lato === 'Left') doc.rect(X(r.left + off), Y(r.top + (uniti ? -w / 2 : 0)), sp, (r.height + (uniti ? w : 0)) * k, 'F');
+        else doc.rect(X(r.right - w - off), Y(r.top + (uniti ? -w / 2 : 0)), sp, (r.height + (uniti ? w : 0)) * k, 'F');
+      }
+    }
+    // 3) immagini (firme, loghi, caselle)
+    for (const el of tutti) if (el.tagName === 'IMG' && !fondo(el)) await img(el);
+    // 4) testo, parola per parola, alla posizione esatta
+    const base = new Map();
+    const linea = (cs) => { // posizione della linea di base dentro il riquadro del testo, misurata dal browser
+      const key = cs.fontFamily + '|' + cs.fontWeight + '|' + cs.fontStyle;
+      if (base.has(key)) return base.get(key);
+      const d = pag.ownerDocument, sp = d.createElement('span'), ib = d.createElement('span');
+      sp.style.cssText = `position:absolute;left:0;top:0;white-space:nowrap;font-family:${cs.fontFamily};font-weight:${cs.fontWeight};font-style:${cs.fontStyle};font-size:100px;line-height:normal`;
+      sp.textContent = 'Hx'; ib.style.cssText = 'display:inline-block;width:1px;height:0;vertical-align:baseline'; sp.appendChild(ib); d.body.appendChild(sp);
+      const rr = d.createRange(); rr.selectNodeContents(sp.firstChild); const t = rr.getBoundingClientRect();
+      const v = (ib.getBoundingClientRect().top - t.top) / (t.height || 1); sp.remove(); base.set(key, v); return v;
+    };
+    const tw = pag.ownerDocument.createTreeWalker(pag, NodeFilter.SHOW_TEXT);
+    const rng = pag.ownerDocument.createRange();
+    const ptmm = 25.4 / 72;
+    for (let n = tw.nextNode(); n; n = tw.nextNode()) {
+      const el = n.parentElement; if (!el || el.closest('script,style,template') || !/\S/.test(n.data.replace(/​/g, ''))) continue;
+      const cs = win.getComputedStyle(el); if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+      const col = rgb(cs.color); if (!col) continue;
+      const px = parseFloat(cs.fontSize), pt = px * k / ptmm, bold = (parseInt(cs.fontWeight) || 400) >= 600, ital = cs.fontStyle !== 'normal';
+      const st = bold && ital ? 'bolditalic' : bold ? 'bold' : ital ? 'italic' : 'normal';
+      const sc = cs.fontVariantCaps === 'small-caps' || cs.fontVariant.includes('small-caps'), tt = cs.textTransform, bl = linea(cs);
+      const und = (cs.textDecorationLine || cs.textDecoration || '').includes('underline');
+      doc.setTextColor(...col);
+      const re = /[^\s​]+/g; let m;
+      while ((m = re.exec(n.data))) {
+        rng.setStart(n, m.index); rng.setEnd(n, m.index + m[0].length);
+        const rs = [...rng.getClientRects()].filter(r => r.width > 0); if (!rs.length) continue;
+        const r = rs[0];
+        if (r.right < P.left || r.left > P.right || r.bottom < P.top || r.top > P.bottom) continue;
+        let w = m[0];
+        if (tt === 'uppercase') w = w.toUpperCase(); else if (tt === 'lowercase') w = w.toLowerCase(); else if (tt === 'capitalize' && (m.index === 0 || /\s/.test(n.data[m.index - 1]))) w = w[0].toUpperCase() + w.slice(1);
+        // pezzi: con il maiuscoletto le minuscole diventano maiuscole più piccole
+        const pezzi = []; if (sc) { for (const ch of w) { const pic = ch !== ch.toUpperCase(); const t = pic ? ch.toUpperCase() : ch, z = pic ? .7 : 1; const u = pezzi[pezzi.length - 1]; if (u && u.z === z) u.t += t; else pezzi.push({ t, z }) } } else pezzi.push({ t: w, z: 1 });
+        doc.setFont('dv', st);
+        let nat = 0, nch = 0; for (const q of pezzi) { q.w = doc.getStringUnitWidth(q.t) * pt * q.z * ptmm; nat += q.w; nch += [...q.t].length }
+        const larg = r.width * k, cs2 = nch ? Math.max(-0.4, Math.min(0.6, (larg - nat) / nch)) : 0;
+        const y = Y(r.top + r.height * bl);
+        let x = X(r.left);
+        for (const q of pezzi) { doc.setFontSize(pt * q.z); doc.text(q.t, x, y, { charSpace: cs2, baseline: 'alphabetic' }); x += q.w + cs2 * [...q.t].length }
+        if (und) { doc.setDrawColor(...col); doc.setLineWidth(Math.max(.15, px * k * .06)); doc.line(X(r.left), y + px * k * .12, X(r.right), y + px * k * .12) }
+      }
+    }
+  }
   async function pdf(dati, opz = {}) {
-    await carica('/lib/html2canvas.min.js'); await carica('/lib/jspdf.umd.min.js');
+    await carica('/lib/jspdf.umd.min.js');
+    const ff = await fonti();
     const fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true'); fr.tabIndex = -1;
     fr.style.cssText = 'position:fixed;left:-12000px;top:0;width:1000px;height:1400px;border:0';
     document.body.appendChild(fr);
     try {
       await apri(fr.contentWindow, dati, Object.assign({}, opz, { stampa: false }));
-      const d = fr.contentDocument, pagine = [...d.querySelectorAll('.page')];
+      const d = fr.contentDocument, win = fr.contentWindow;
+      try { await d.fonts.ready } catch (_) { /* */ }
+      await Promise.all([...d.images].map(im => im.complete ? 0 : new Promise(ok => { im.onload = im.onerror = ok })));
+      const pagine = [...d.querySelectorAll('.page')];
       const { jsPDF } = window.jspdf; const doc = new jsPDF({ unit: 'mm', format: 'a4', compress: true });
+      for (const [st, n, b] of ff) { doc.addFileToVFS(n + '.ttf', b); doc.addFont(n + '.ttf', 'dv', st) }
       doc.setProperties({ title: opz.titolo || 'Documento', creator: 'Sicurtech · Orientamento Group s.r.l.' });
+      const cache = new Map();
       for (let k = 0; k < pagine.length; k++) {
-        const c = await window.html2canvas(pagine[k], { scale: opz.scala || 1.6, backgroundColor: '#ffffff', logging: false, useCORS: true });
         if (k) doc.addPage();
-        doc.addImage(c.toDataURL('image/jpeg', opz.qualita || 0.8), 'JPEG', 0, 0, 210, 297, undefined, 'FAST');
+        await disegna(doc, pagine[k], win, cache);
         if (opz.avanz) opz.avanz(k + 1, pagine.length);
+        await new Promise(ok => setTimeout(ok, 0));
       }
       return { blob: doc.output('blob'), pagine: pagine.length };
     } finally { fr.remove() }
