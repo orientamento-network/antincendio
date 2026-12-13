@@ -7,7 +7,7 @@
   const MM = 'mm';
   // margini del Word (twip → mm): dispari = banda a destra, pari = banda a sinistra (margini speculari)
   const G = { int: 15.01, est: 33.0, top1: 20.0, top2: 15.01, bottom: 30.0, header: 4.0, footer: 25.0 };
-  const CSS = `img.firma{display:inline-block;max-height:13mm;max-width:42mm;vertical-align:middle;mix-blend-mode:multiply}tr.lr img.firma{max-height:7mm;max-width:30mm}
+  const CSS = `img.firma{display:inline-block;max-height:13mm;max-width:42mm;vertical-align:middle;mix-blend-mode:multiply}tr.lr img.firma{max-height:7mm;max-width:30mm}p.fsopra{height:0;margin:0;padding:0;position:relative;overflow:visible}p.fsopra:has(img){height:8mm}p.fsopra img.firma{position:absolute;left:50%;transform:translateX(-50%);bottom:-3.4mm;max-height:13mm;max-width:58mm;z-index:1}
 @page{size:A4;margin:0}
 html,body{margin:0;padding:0}
 body{background:#e9ecef;-webkit-print-color-adjust:exact;print-color-adjust:exact;font-family:Verdana,'DejaVu Sans',sans-serif}
@@ -37,7 +37,7 @@ p.toc .nn{display:inline-block}
 `;
   const cache = {};
   async function modello(nome) {
-    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=14').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
+    if (!cache[nome]) cache[nome] = fetch('/registro/' + nome + '.html?v=16').then(r => { if (!r.ok) throw new Error('modello non trovato'); return r.text() }).catch(e => { delete cache[nome]; throw e });
     return cache[nome];
   }
   function finestra() {
