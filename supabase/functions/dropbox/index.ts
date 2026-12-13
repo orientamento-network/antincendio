@@ -31,9 +31,9 @@ const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 class Errore extends Error { constructor(m: string, public st = 400) { super(m); } }
 
-const KEY = () => Deno.env.get("DROPBOX_APP_KEY") ?? "";
-const SECRET = () => Deno.env.get("DROPBOX_APP_SECRET") ?? "";
-const REFRESH = () => Deno.env.get("DROPBOX_REFRESH_TOKEN") ?? "";
+const KEY = () => (Deno.env.get("DROPBOX_APP_KEY") ?? "").trim();
+const SECRET = () => (Deno.env.get("DROPBOX_APP_SECRET") ?? "").trim();
+const REFRESH = () => (Deno.env.get("DROPBOX_REFRESH_TOKEN") ?? "").trim();
 
 // ---- accesso a Dropbox ----
 let tok = "", tokScad = 0, radice = "";
