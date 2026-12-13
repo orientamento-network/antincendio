@@ -782,7 +782,10 @@ function vRapportino(){
  if(!R)R={clienteId:'',data:today(),tipo:TIPI_INT[0],righe:{},firm:'',note:'',agendaId:'',tecnico:me.id};
  const T=tipi(),ED=R.editId&&S.interventi[R.editId],ps=ED?(ED.righe||[]).filter(r=>S.presidi[r.pid]).map(r=>({...S.presidi[r.pid],id:r.pid})):R.clienteId?pOf(R.clienteId).filter(p=>p.stato!=='dismesso'):[];
  if(R.editId&&!ED){R=null;clearDraft();return '<p class="empty">Questo rapportino non esiste più.</p>'}
- for(const p of ps)if(!R.righe[p.id])R.righe[p.id]={esito:'',ops:{ctrl:true},note:'',nm:''};
+ const dueS0=ED?null:rDue();
+ for(const p of ps){if(!R.righe[p.id])R.righe[p.id]={esito:'',ops:dueS0&&!dueS0.has(p.id)?{}:{ctrl:true},note:'',nm:''};
+  // presidi non in scadenza ancora senza esito: niente spunte finché il tecnico non li registra
+  else if(dueS0&&!dueS0.has(p.id)){const r=R.righe[p.id];if(!r.esito&&!r.tocc)r.ops={}}}
  // presidi da controllare: in scadenza (o scelti nella visita in agenda); gli altri sono facoltativi, in una sezione a parte
  const dueS=rDue(),obb=ED?ps:ps.filter(p=>dueS.has(p.id)),alt=ED?[]:ps.filter(p=>!dueS.has(p.id));
  const fatti=obb.filter(p=>R.righe[p.id].esito).length,fattiTot=ps.filter(p=>R.righe[p.id].esito).length;
@@ -1404,10 +1407,10 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='rapp')startRapp(id||'');else if(a==='ag-new'){close();agForm(null,id)}else if(a==='ag-view'){agView=id;render()}else if(a==='cal-mv'){const t=pd(today());calM=+id===0?new Date(t.getFullYear(),t.getMonth(),1):new Date((calM||t).getFullYear(),(calM||t).getMonth()+(+id),1);render()}else if(a==='ag-day')showDay(id);else if(a==='day-new'){close();agForm(null,'',id)}else if(a==='ag-edit'){close();agForm(id)}
  else if(a==='ag-start'){close();const g=S.agenda[id];if(g)startRapp(g.clienteId,id)}
  else if(a==='int')showInt(id);else if(a==='r-edit')editRapp(id);else if(a==='rspp-new')rsppForm();else if(a==='rspp-edit')rsppForm(id);else if(a==='firma-up')firmaUp(id);else if(a==='firma-del'){if(await ask('Togliere la firma di '+nm(id)+'?'))firmaSet(id,'')}else if(a==='p-sort'){pSort=pSort.k!==id?{k:id,d:1}:pSort.d>0?{k:id,d:-1}:{k:'',d:1};render()}else if(a==='r-firm'){R.firm=id;saveDraft();render()}else if(a==='r-altro'){R.altro=true;saveDraft();render()}else if(a==='esci')SBX.esci();else if(a==='acc-nome')accNome();else if(a==='acc-nm')nomeForm(id);else if(a==='acc-pw')accPw();else if(a==='rq-f'){fRq=id;render()}else if(a==='rq-ed')rqForm(id);else if(a==='acc-inv')perForm(id);else if(a==='acc-per')perForm(S._profili[id]?.cliente_id,id);else if(a==='acc-tec')accForm('', 'tecnico');else if(a==='acc-re')accRe(id);else if(a==='acc-rm')accRm(id);else if(a==='fi-per'){const on=fI.da===t.dataset.d&&fI.a===t.dataset.e;fI.da=on?'':t.dataset.d;fI.a=on?'':t.dataset.e;intLim=50;render()}else if(a==='fi-reset'){fI={q:'',cli:'',tec:'',tipo:'',esito:'',da:'',a:'',mail:''};intLim=50;render()}else if(a==='fi-more'){intLim+=50;render()}else if(a==='aper'){aPer=id;render()}else if(a==='piano'){const g=S.agenda[id];if(g)showPiano(g.clienteId,g.data,id)}else if(a==='piano-cl')showPiano(id,today());else if(a==='stato')conSede(()=>showStato(id));else if(a==='sede-f'){if(sedeBloccata())return;fSedeV=id;try{localStorage.setItem('fSede',id)}catch(_){}render()}else if(a==='cat'){fCat=id;render()}
- else if(a==='r-esito'){const r=R.righe[id];r.esito=r.esito===t.dataset.v?'':t.dataset.v;if(r.esito==='sostituito'&&r.nf===undefined){const p=S.presidi[id]||{};r.nt=p.tipo;r.nf=R.data;r.nmk=p.marcaId||'';r.ncap=(p.car||{}).cap||'';r.ncl=(p.car||{}).classe||''}saveDraft();render()}
+ else if(a==='r-esito'){const r=R.righe[id];r.esito=r.esito===t.dataset.v?'':t.dataset.v;if(r.esito&&!Object.values(r.ops||{}).some(Boolean))r.ops={ctrl:true};if(!r.esito&&!R.editId&&!rDue().has(id)&&!r.tocc)r.ops={};if(r.esito==='sostituito'&&r.nf===undefined){const p=S.presidi[id]||{};r.nt=p.tipo;r.nf=R.data;r.nmk=p.marcaId||'';r.ncap=(p.car||{}).cap||'';r.ncl=(p.car||{}).classe||''}saveDraft();render()}
  else if(a==='r-all'){const dS=R.editId?null:rDue();for(const k in R.righe)if(!R.righe[k].esito&&(!dS||dS.has(k)))R.righe[k].esito='conforme';saveDraft();render()}
   else if(a==='r-altri'){rAltri=!rAltri;render()}
-  else if(a==='r-nulla'){R.righe[id]={esito:'',ops:{ctrl:true},note:'',nm:''};saveDraft();render()}
+  else if(a==='r-nulla'){R.righe[id]={esito:'',ops:{},note:'',nm:''};saveDraft();render()}
  else if(a==='r-cancel'){if(R.editId||!Object.values(R.righe).some(r=>r.esito)||await ask('Annullare il rapportino in corso? Gli esiti inseriti andranno persi.','Annulla rapportino')){const ed=R&&R.editId;R=null;clearDraft();location.hash=ed?'#interventi':'#'+(uff()?'cruscotto':'oggi')}}
  else if(a==='r-save')salvaRapp();
  else if(a==='per-save'){const tp={};document.querySelectorAll('.per').forEach(i=>{const v=parseInt(i.value);if(v>0&&v!==DEF[i.dataset.k][i.dataset.o])(tp[i.dataset.k]=tp[i.dataset.k]||{})[i.dataset.o]=v});
@@ -1422,7 +1425,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.id==='vsel'){vista=t.value===baseRole()?null:t.value;location.hash='#'+(t.value==='ufficio'?'cruscotto':'oggi');render();return}
  if(t.dataset.role){put('ruoli',t.dataset.role,{ruolo:t.value}).then(()=>toast('Ruolo aggiornato')).catch(()=>{});return}
  if(t.dataset.r&&R){R[t.dataset.r]=t.value;if(t.dataset.r==='clienteId'){prefill()}saveDraft();if(t.tagName==='SELECT'||t.dataset.r==='data'){t.blur();render()}return}
- if(t.dataset.op&&R){R.righe[t.dataset.id].ops[t.dataset.op]=t.checked;saveDraft()}
+ if(t.dataset.op&&R){const r=R.righe[t.dataset.id];r.ops[t.dataset.op]=t.checked;r.tocc=true;saveDraft()}
  if(t.dataset.rn&&R&&R.righe[t.dataset.id]){const r=R.righe[t.dataset.id];r[t.dataset.rn]=t.value;if(t.dataset.rn==='nt'){r.nmk='';r.ncap='';r.ncl='';saveDraft();t.blur();render()}else saveDraft()}});
 document.addEventListener('click',e=>{const g=e.target.closest('.chg>b');if(!g)return;const cs=[...g.parentElement.querySelectorAll('input[type=checkbox]')],on=!cs.every(c=>c.checked);cs.forEach(c=>c.checked=on)});
 document.addEventListener('input',e=>{const t=e.target;
