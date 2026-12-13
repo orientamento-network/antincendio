@@ -746,14 +746,25 @@ async function salvaRapp(){if(R&&R.editId)return salvaModifica();const ent=Objec
  const doc={numero:numProssimo(R.clienteId),data,clienteId:R.clienteId,tecnico:R.tecnico||me.id,tipo:R.tipo,firm:R.firm,note:R.note,creato:new Date().toISOString(),
   righe:ent.map(([pid,r])=>{const p=S.presidi[pid];return{pid,num:p.num||'',tipo:p.tipo,matricola:p.matricola||'',ubic:p.ubic||'',esito:r.esito,ops:r.esito==='rimosso'?[]:Object.keys(r.ops).filter(k=>r.ops[k]),note:r.note||'',nuovaMatr:r.esito==='sostituito'?(r.nm||''):'',...(r.esito==='sostituito'?{nuovo:{tipo:r.nt||p.tipo,fab:r.nf||data,marcaId:r.nmk===undefined?(p.marcaId||''):r.nmk,cap:r.ncap,classe:r.ncl}}:{})}})};
  try{await put('interventi',id,doc);
-  for(const [pid,r] of ent){const old=S.presidi[pid];const p=JSON.parse(JSON.stringify(old));p.ult={...(p.ult||{})};for(const k in r.ops)if(r.ops[k])p.ult[k]=data;
+  const upd={};
+  for(const [pid,r] of ent){const old=S.presidi[pid];const p=JSON.parse(JSON.stringify(old));upd[pid]=p;p.ult={...(p.ult||{})};for(const k in r.ops)if(r.ops[k])p.ult[k]=data;
    if(r.esito==='non conforme')p.stato='fuori servizio';else if(r.esito==='conforme')p.stato='attivo';
    if(r.esito==='sostituito'){await sostituisci(pid,r,data);continue}
    if(r.esito==='rimosso'){p.stato='dismesso';p.dismesso=data;p.note=((p.note?p.note+' · ':'')+'Rimosso il '+it(data));await put('presidi',pid,p);continue}
    await put('presidi',pid,p)}
   if(R.agendaId&&S.agenda[R.agendaId])await put('agenda',R.agendaId,{...S.agenda[R.agendaId],stato:'fatto',interventoId:id});
-  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato');docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>showInt(id),50)
+  const av=await visitaAuto(doc.clienteId,doc.tecnico,doc.data,upd,R.agendaId);
+  R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato'+(av?' · prossima visita in agenda il '+it(av):''));docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva rapportino'}}}
+
+// dopo un rapportino: la visita successiva va in agenda da sola, alla prima scadenza futura dei presidi del cliente
+// (solo se il cliente non ha già una visita da fare in programma; resta modificabile come le altre)
+async function visitaAuto(cid,tec,dataRapp,upd,agFatta){try{
+ const t=today();if(Object.entries(S.agenda).some(([k,a])=>k!==agFatta&&a.clienteId===cid&&a.stato!=='fatto'&&a.data>t))return '';
+ let min=null;for(const p0 of pOf(cid)){const p={...p0,...(upd[p0.id]||{})};if(p.stato==='dismesso')continue;for(const x of scad(p))if(x.due&&x.due>pd(t)&&(!min||x.due<min))min=x.due}
+ if(!min)return '';const d=fd(min);
+ await put('agenda',uid(),{data:d,clienteId:cid,tecnico:tec||'',note:'Pianificata in automatico dopo il rapportino del '+it(dataRapp)+': conferma o sposta la data.',stato:'da fare',auto:true});return d}
+ catch(_){return ''}}
 
 /* ---------- presidi ---------- */
 function marcaPer(m,tipo){return !(m.tipi&&m.tipi.length)||m.tipi.includes(tipo)}
