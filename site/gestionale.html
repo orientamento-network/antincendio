@@ -753,14 +753,16 @@ async function salvaRapp(){if(R&&R.editId)return salvaModifica();const ent=Objec
    if(r.esito==='rimosso'){p.stato='dismesso';p.dismesso=data;p.note=((p.note?p.note+' · ':'')+'Rimosso il '+it(data));await put('presidi',pid,p);continue}
    await put('presidi',pid,p)}
   if(R.agendaId&&S.agenda[R.agendaId])await put('agenda',R.agendaId,{...S.agenda[R.agendaId],stato:'fatto',interventoId:id});
-  const av=await visitaAuto(doc.clienteId,doc.tecnico,doc.data,upd,R.agendaId);
+  // visita in agenda già prevista per questo controllo (anche se il rapportino non è partito dall'agenda): entro 30 giorni prima o dopo la data → fatta
+  const chiuse=[R.agendaId];if(!R.agendaId){const d0=pd(doc.data);for(const [k,a] of Object.entries(S.agenda))if(a.clienteId===doc.clienteId&&a.stato!=='fatto'&&Math.abs((pd(a.data)-d0)/864e5)<=30){await put('agenda',k,{...a,stato:'fatto',interventoId:id});chiuse.push(k)}}
+  const av=await visitaAuto(doc.clienteId,doc.tecnico,doc.data,upd,chiuse);
   R={clienteId:doc.clienteId,data:doc.data,tipo:doc.tipo,righe:{},firm:'',note:'',agendaId:'',tecnico:doc.tecnico};clearDraft();toast('Rapportino salvato'+(av?' · prossima visita in agenda il '+it(av):''));docDopoRapp(id,doc.clienteId);location.hash='#interventi';setTimeout(()=>showInt(id),50)
  }catch(_){if(b){b.disabled=false;b.textContent='Salva rapportino'}}}
 
 // dopo un rapportino: la visita successiva va in agenda da sola, alla prima scadenza futura dei presidi del cliente
 // (solo se il cliente non ha già una visita da fare in programma; resta modificabile come le altre)
-async function visitaAuto(cid,tec,dataRapp,upd,agFatta){try{
- const t=today();if(Object.entries(S.agenda).some(([k,a])=>k!==agFatta&&a.clienteId===cid&&a.stato!=='fatto'&&a.data>t))return '';
+async function visitaAuto(cid,tec,dataRapp,upd,chiuse){try{
+ const t=today();if(Object.entries(S.agenda).some(([k,a])=>!chiuse.includes(k)&&a.clienteId===cid&&a.stato!=='fatto'&&a.data>t))return '';
  let min=null;for(const p0 of pOf(cid)){const p={...p0,...(upd[p0.id]||{})};if(p.stato==='dismesso')continue;for(const x of scad(p))if(x.due&&x.due>pd(t)&&(!min||x.due<min))min=x.due}
  if(!min)return '';const d=fd(min);
  await put('agenda',uid(),{data:d,clienteId:cid,tecnico:tec||'',note:'Pianificata in automatico dopo il rapportino del '+it(dataRapp)+': conferma o sposta la data.',stato:'da fare',auto:true});return d}
