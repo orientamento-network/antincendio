@@ -266,7 +266,7 @@ const addM=(d,m,eom)=>{const r=new Date(d.getFullYear(),d.getMonth()+m,1);const 
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','dic'];
 
-const CAT={estintore:'Estintori',idrante:'Idranti e naspi',porta:'Porte tagliafuoco',maniglione:'Maniglioni antipanico'};
+const CAT={estintore:'Estintori',idrante:'Idranti, naspi e attacchi VVF',porta:'Porte tagliafuoco',maniglione:'Maniglioni antipanico'};
 const CATORD=Object.keys(CAT);
 const DEF={
  est_polvere:{cat:'estintore',nome:'Estintore a polvere',ctrl:6,rev:60,revPre:36,coll:120},
@@ -277,6 +277,7 @@ const DEF={
  idr45:{cat:'idrante',nome:'Idrante UNI 45',ctrl:6,prova:60,ann:12},
  idr70:{cat:'idrante',nome:'Idrante UNI 70',ctrl:6,prova:60,ann:12},
  naspo:{cat:'idrante',nome:'Naspo',ctrl:6,prova:60,ann:12},
+ att_vvf:{cat:'idrante',nome:'Attacco autopompa VVF',ctrl:6,ann:12},
  porta:{cat:'porta',nome:'Porta tagliafuoco (REI/EI)',ctrl:6},
  manig:{cat:'maniglione',nome:'Maniglione antipanico',ctrl:6}
 };
@@ -284,9 +285,9 @@ const OPS={ctrl:'Controllo periodico',ann:'Controllo e manutenzione annuale',rev
 const DATA_UNI24='2024-07-25';
 const CAPA={est_polvere:['1 kg','2 kg','3 kg','4 kg','6 kg','9 kg','12 kg','30 kg (carrellato)','50 kg (carrellato)','100 kg (carrellato)'],est_co2:['2 kg','5 kg','18 kg (carrellato)','27 kg (carrellato)','54 kg (carrellato)'],est_acqua_pl:['2 l','3 l','6 l','9 l','50 l (carrellato)','100 l (carrellato)'],est_acqua_inox:['2 l','3 l','6 l','9 l','50 l (carrellato)','100 l (carrellato)'],est_alog:['1 kg','2 kg','4 kg','6 kg']};
 const CLAS={est_polvere:['8A 34BC','13A 89BC','21A 113BC','27A 144BC','34A 183BC','34A 233BC','43A 233BC','55A 233BC','A B1 C (carrellato)'],est_co2:['21B','34B','55B','70B','89B','113B','144B','B1 C (carrellato)'],est_acqua_pl:['5A 34B','8A 55B','13A 113B','21A 144B','27A 183B','34A 233B','43A 233B','A B1 (carrellato)'],est_alog:['5A 21B','8A 34B','13A 70B','21A 113B']};CLAS.est_acqua_inox=CLAS.est_acqua_pl;
-const CARF={cap:'Capacità',classe:'Classe di fuoco',lung:'Lunghezza tubazione',cass:'Installazione',rei:'Resistenza al fuoco',apert:'Dispositivo di apertura',mtp:'Tipo di maniglione',ante:'Ante'};
-const CARO={lung:['20 m','25 m','30 m'],cass:['Cassetta da incasso','Cassetta da esterno','Armadio / colonnina'],rei:['EI 30','EI 60','EI 90','EI 120','REI 60','REI 120'],mtp:['A barra orizzontale (push bar)','A barra a spinta (touch bar)','A leva','A piastra'],ante:['1 anta','2 ante'],apert:['Maniglia normale','Pomolo','Maniglione antipanico (EN 1125)','Maniglia o piastra d’emergenza (EN 179)']};
-const carFor=t=>{const c=DEF[t]?.cat;return c==='estintore'?['cap','classe']:c==='idrante'?['lung','cass']:t==='porta'?['rei','ante','apert']:t==='manig'?['mtp','ante']:[]};
+const CARF={att:'Attacchi',inst:'Installazione',cap:'Capacità',classe:'Classe di fuoco',lung:'Lunghezza tubazione',cass:'Installazione',rei:'Resistenza al fuoco',apert:'Dispositivo di apertura',mtp:'Tipo di maniglione',ante:'Ante'};
+const CARO={att:['1 attacco UNI 70','2 attacchi UNI 70','3 attacchi UNI 70','1 attacco UNI 45'],inst:['A parete','Su colonnina','In pozzetto / cassetta interrata'],lung:['20 m','25 m','30 m'],cass:['Cassetta da incasso','Cassetta da esterno','Armadio / colonnina'],rei:['EI 30','EI 60','EI 90','EI 120','REI 60','REI 120'],mtp:['A barra orizzontale (push bar)','A barra a spinta (touch bar)','A leva','A piastra'],ante:['1 anta','2 ante'],apert:['Maniglia normale','Pomolo','Maniglione antipanico (EN 1125)','Maniglia o piastra d’emergenza (EN 179)']};
+const carFor=t=>{const c=DEF[t]?.cat;return t==='att_vvf'?['att','inst']:c==='estintore'?['cap','classe']:c==='idrante'?['lung','cass']:t==='porta'?['rei','ante','apert']:t==='manig'?['mtp','ante']:[]};
 const carOpts=(k,t)=>k==='cap'?(CAPA[t]||[]):k==='classe'?(CLAS[t]||[]):(CARO[k]||[]);
 const PREF={estintore:'E',idrante:'I',porta:'P',maniglione:'M'};
 const numLab=x=>x&&x.num?((S.num?.lettere!==false?(PREF[DEF[x.tipo]?.cat]||''):'')+x.num):'—';
@@ -469,7 +470,7 @@ function piano(cid,ds){const vd=pd(ds)||pd(today()),lim=new Date(vd.getFullYear(
  return out}
 // attività scelte quando si pianifica la visita: a.att (scadenze da fare), a.motivi e a.altro (altri motivi)
 const MOTIVI=['Sopralluogo','Installazione o fornitura','Intervento su chiamata','Ritiro o consegna presidi','Formazione o esercitazione'];
-const ATTL={fs:'Presidi da sistemare (fuori servizio)',rev:'Revisioni',coll:'Collaudi',prova:'Prove a pressione manichette',ann:'Manutenzioni annuali idranti e naspi',ctrl:'Controlli periodici',nd:'Date mancanti da rilevare'};
+const ATTL={fs:'Presidi da sistemare (fuori servizio)',rev:'Revisioni',coll:'Collaudi',prova:'Prove a pressione manichette',ann:'Manutenzioni annuali idranti, naspi e attacchi VVF',ctrl:'Controlli periodici',nd:'Date mancanti da rilevare'};
 // per ogni attività: quanti presidi e la prima scadenza; "dentro" = già scaduta o entro 30 giorni dalla visita
 function attInfo(cid,ds){const vd=pd(ds)||pd(today()),lim=new Date(vd.getFullYear(),vd.getMonth(),vd.getDate()+30),o={};
  for(const p of pOf(cid)){if(p.stato==='dismesso')continue;if(p.stato==='fuori servizio'){const x=o.fs=o.fs||{n:0,dentro:true};x.n++}
@@ -482,7 +483,7 @@ function pianoAg(cid,ds,a){const pl=piano(cid,ds);if(!a||!Array.isArray(a.att))r
  for(const [k] of PSEC){if(!a.att.includes(k)){pl[k]=[];continue}
   if(!pl[k].length&&inf[k]&&inf[k].fine){const vd=pd(ds);for(const p of pOf(cid)){if(p.stato==='dismesso')continue;for(const s of scad(p))if(s.k===k&&s.due&&s.due<=inf[k].fine)pl[k].push({p,due:s.due,late:s.due<vd})}}}
  pl.motivi=[...(a.motivi||[]),...(a.altro?[a.altro]:[])];pl.scelto=true;return pl}
-const PSEC=[['fs','Da sistemare (fuori servizio)','fs'],['rev','Revisioni da fare','vic'],['coll','Collaudi da fare','vic'],['prova','Prove a pressione manichette','vic'],['ann','Manutenzioni annuali idranti e naspi','vic'],['ctrl','Controlli periodici','ok'],['nd','Date mancanti da rilevare','nd']];
+const PSEC=[['fs','Da sistemare (fuori servizio)','fs'],['rev','Revisioni da fare','vic'],['coll','Collaudi da fare','vic'],['prova','Prove a pressione manichette','vic'],['ann','Manutenzioni annuali idranti, naspi e attacchi VVF','vic'],['ctrl','Controlli periodici','ok'],['nd','Date mancanti da rilevare','nd']];
 function pianoSum(pl){const t=[];if(pl.fs.length)t.push(chip('fs',pl.fs.length+' da sistemare'));if(pl.rev.length)t.push(chip('vic',pl.rev.length+(pl.rev.length===1?' revisione':' revisioni')));if(pl.coll.length)t.push(chip('vic',pl.coll.length+(pl.coll.length===1?' collaudo':' collaudi')));if(pl.ann.length)t.push(chip('vic',pl.ann.length+(pl.ann.length===1?' manutenzione annuale':' manutenzioni annuali')));if(pl.prova.length)t.push(chip('vic',pl.prova.length+(pl.prova.length===1?' prova manichetta':' prove manichette')));if(pl.ctrl.length)t.push(chip('ok',pl.ctrl.length+(pl.ctrl.length===1?' controllo':' controlli')));for(const m of pl.motivi||[])t.push(chip('nd',m));return t.join(' ')||chip('ok',pl.scelto?'Nessuna attività indicata':'Niente in scadenza')}
 function visRow(id,a,big,extra){const d=pd(a.data),late=a.data<today(),pl=big?pianoAg(a.clienteId,a.data,a):null;
  return `<div class="vis"><div class="dt${late?' late':''}">${d?d.getDate():''}<small>${d?MESI[d.getMonth()]:''}</small></div><div style="flex:1"><b>${esc(cliN(a.clienteId))}</b><div class="mut" style="font-size:14px">${esc(nm(a.tecnico))}${a.note?' · '+esc(a.note):''}${late?' · <span style="color:var(--sc)">in ritardo</span>':''}</div>${big&&S.clienti[a.clienteId]?.indirizzo?`<div class="mut" style="font-size:14px">${esc(S.clienti[a.clienteId].indirizzo)}</div>`:''}${pl?`<div style="margin-top:6px;display:flex;flex-wrap:wrap;gap:4px">${pianoSum(pl)}</div>`:''}</div><div class="btns"><button class="b3" data-a="piano" data-id="${id}">Cosa fare</button>${a.stato==='fatto'&&a.interventoId&&S.interventi[a.interventoId]?`<button class="b3 okb" data-a="int" data-id="${a.interventoId}">✓ Rapportino fatto</button>`:`<button class="b3" data-a="ag-start" data-id="${id}">Rapportino</button>`}${extra||''}</div></div>`}
@@ -1069,7 +1070,7 @@ function pForm(id,cid){const p=id?S.presidi[id]:{clienteId:cid,tipo:'est_polvere
  sel.addEventListener('change',()=>{if(!numMan)nf.value=nextNum(p.clienteId,DEF[sel.value]?.cat)});
  sel.addEventListener('change',tog);tog()}
 function guessTipo(s){s=(s||'').toLowerCase();if(/co2|co₂|anidride|biossido/.test(s))return'est_co2';if(/alogen/.test(s))return'est_alog';if(/schiuma|acqua|idrico/.test(s))return /inox|allum/.test(s)?'est_acqua_inox':'est_acqua_pl';
- if(/naspo/.test(s))return'naspo';if(/70/.test(s)&&/idr|uni/.test(s))return'idr70';if(/idr|uni ?45|manichett/.test(s))return'idr45';if(/porta|rei|tagliafuoco|\bei\b/.test(s))return'porta';if(/manigl|antipanico|maniglion/.test(s))return'manig';return'est_polvere'}
+ if(/autopompa|motopompa|vvf|attacco/.test(s))return'att_vvf';if(/naspo/.test(s))return'naspo';if(/70/.test(s)&&/idr|uni/.test(s))return'idr70';if(/idr|uni ?45|manichett/.test(s))return'idr45';if(/porta|rei|tagliafuoco|\bei\b/.test(s))return'porta';if(/manigl|antipanico|maniglion/.test(s))return'manig';return'est_polvere'}
 function pDate(s){s=(s||'').trim();let m;if(!s)return'';if(m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/))return m[1]+'-'+pad(m[2])+'-'+pad(m[3]);
  if(m=s.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2,4})$/))return(m[3].length===2?'20'+m[3]:m[3])+'-'+pad(m[2])+'-'+pad(m[1]);
  if(m=s.match(/^(\d{1,2})[\/.\-](\d{4})$/))return m[2]+'-'+pad(m[1])+'-01';if(m=s.match(/^(\d{4})$/))return m[1]+'-01-01';return''}
@@ -1108,7 +1109,9 @@ function regDati(cid){const g=regG(cid),T=tipi(),ps=pOf(cid).filter(p=>p.stato!=
   maniglione:['Maniglioni antipanico',[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1]]]};
  const tecReg=(()=>{const c=S.clienti[cid]||{};const t=c.tecnico||(ints.slice().reverse().find(i=>i.tecnico)||{}).tecnico;const x=t?nm(t):'';return x&&x!=='Tecnico'&&x!=='—'?x:''})();
  const interventi=[];let n=0;for(const k of CATORD){if(!GR[k]||!ps.some(p=>DEF[p.tipo]?.cat===k))continue;n++;
-  GR[k][1].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':GR[k][0],intervento:int,periodicita:per,incaricato:est?(tecReg?tecReg+' - '+DITTA:DITTA):(dl?dl+' - Datore di Lavoro':'Datore di Lavoro'),tipo:est?'E':'I'}))}
+  const gr=k==='idrante'&&!ps.some(p=>DEF[p.tipo]?.cat==='idrante'&&p.tipo!=='att_vvf')?null:GR[k];
+  if(gr)gr[1].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':gr[0],intervento:int,periodicita:per,incaricato:est?(tecReg?tecReg+' - '+DITTA:DITTA):(dl?dl+' - Datore di Lavoro':'Datore di Lavoro'),tipo:est?'E':'I'}));
+  if(k==='idrante'&&ps.some(p=>p.tipo==='att_vvf')){if(gr)n++;[['Sorveglianza','Mensile',0],['Controllo','Semestrale',1],['Manutenzione','Annuale',1]].forEach(([int,per,est],j)=>interventi.push({n:j?'':n,gruppo:j?'':'Attacco autopompa VVF',intervento:int,periodicita:per,incaricato:est?(tecReg?tecReg+' - '+DITTA:DITTA):(dl?dl+' - Datore di Lavoro':'Datore di Lavoro'),tipo:est?'E':'I'}))}}
  const tec=[...new Set(ints.map(i=>nm(i.tecnico)).filter(x=>x&&x!=='Tecnico'&&x!=='—'))];
  const controlli=ints.filter(i=>(i.righe||[]).length).map(i=>({data:it(i.data),righe:(i.righe||[]).slice().sort(numSort).map(r=>{const t=T[r.tipo]||{},cap=S.presidi[r.pid]?.car?.cap||'';
   const fine=r.esito==='rimosso'||r.esito==='sostituito',due=!fine&&t.ctrl&&pd(i.data)?addM(pd(i.data),+t.ctrl,true):null;

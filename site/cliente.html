@@ -95,8 +95,8 @@ const MESI=['gen','feb','mar','apr','mag','giu','lug','ago','set','ott','nov','d
 let tt;const toast=t=>{const e=$('#toast');e.textContent=t;e.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>e.classList.remove('on'),2800)};
 
 /* Stesse regole del gestionale per tipi, scadenze e numerazione */
-const CAT={estintore:'Estintori',idrante:'Idranti e naspi',porta:'Porte tagliafuoco',maniglione:'Maniglioni antipanico'},CATORD=Object.keys(CAT);
-const DEF={est_polvere:{cat:'estintore',nome:'Estintore a polvere',ctrl:6,rev:60,revPre:36,coll:120},est_co2:{cat:'estintore',nome:'Estintore a CO₂',ctrl:6,rev:60,coll:120},est_acqua_pl:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma",ctrl:6,rev:24,coll:72},est_acqua_inox:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma (inox o alluminio)",ctrl:6,rev:48,coll:120},est_alog:{cat:'estintore',nome:'Estintore a idrocarburi alogenati',ctrl:6,rev:72,coll:120},idr45:{cat:'idrante',nome:'Idrante UNI 45',ctrl:6,prova:60,ann:12},idr70:{cat:'idrante',nome:'Idrante UNI 70',ctrl:6,prova:60,ann:12},naspo:{cat:'idrante',nome:'Naspo',ctrl:6,prova:60,ann:12},porta:{cat:'porta',nome:'Porta tagliafuoco (REI/EI)',ctrl:6},manig:{cat:'maniglione',nome:'Maniglione antipanico',ctrl:6}};
+const CAT={estintore:'Estintori',idrante:'Idranti, naspi e attacchi VVF',porta:'Porte tagliafuoco',maniglione:'Maniglioni antipanico'},CATORD=Object.keys(CAT);
+const DEF={est_polvere:{cat:'estintore',nome:'Estintore a polvere',ctrl:6,rev:60,revPre:36,coll:120},est_co2:{cat:'estintore',nome:'Estintore a CO₂',ctrl:6,rev:60,coll:120},est_acqua_pl:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma",ctrl:6,rev:24,coll:72},est_acqua_inox:{cat:'estintore',nome:"Estintore a base d'acqua/schiuma (inox o alluminio)",ctrl:6,rev:48,coll:120},est_alog:{cat:'estintore',nome:'Estintore a idrocarburi alogenati',ctrl:6,rev:72,coll:120},idr45:{cat:'idrante',nome:'Idrante UNI 45',ctrl:6,prova:60,ann:12},idr70:{cat:'idrante',nome:'Idrante UNI 70',ctrl:6,prova:60,ann:12},naspo:{cat:'idrante',nome:'Naspo',ctrl:6,prova:60,ann:12},att_vvf:{cat:'idrante',nome:'Attacco autopompa VVF',ctrl:6,ann:12},porta:{cat:'porta',nome:'Porta tagliafuoco (REI/EI)',ctrl:6},manig:{cat:'maniglione',nome:'Maniglione antipanico',ctrl:6}};
 const OPS={ctrl:'Controllo periodico',ann:'Controllo e manutenzione annuale',rev:'Revisione',coll:'Collaudo',prova:'Prova a pressione manichetta'},OPSH={ctrl:'Controllo',ann:'Manutenzione annuale',rev:'Revisione',coll:'Collaudo',prova:'Prova manichetta'};
 const ST={ok:'In regola',vic:'In scadenza',sc:'Scaduto',nd:'Da verificare',fs:'Fuori servizio'},RANK={ok:0,nd:1,vic:2,sc:3,fs:4},PREF={estintore:'E',idrante:'I',porta:'P',maniglione:'M'};
 const CARK={estintore:['cap','classe'],idrante:['lung','cass'],porta:['rei','ante','apert'],maniglione:['mtp','ante']};
@@ -109,7 +109,7 @@ function scad(p){const T=tipi()[p.tipo];if(!T||p.stato==='dismesso')return[];con
 function worst(p){if(p.stato==='fuori servizio')return'fs';let w='ok';for(const s of scad(p))if(RANK[s.st]>RANK[w])w=s.st;return w}
 const chip=(st,t)=>`<span class="chip c-${st}">${esc(t||ST[st])}</span>`;
 const numLab=x=>x&&x.num?((D.num.lettere!==false?(PREF[DEF[x.tipo]?.cat]||''):'')+x.num):'—';
-const presDescr=p=>{const v=[(p.marcaId&&D.marche[p.marcaId])||'',...(CARK[DEF[p.tipo]?.cat]||[]).map(k=>p.car?.[k])].filter(Boolean);return v.length?v.join(' · '):(p.descr||'')};
+const presDescr=p=>{const v=[(p.marcaId&&D.marche[p.marcaId])||'',...(p.tipo==='att_vvf'?['att','inst']:CARK[DEF[p.tipo]?.cat]||[]).map(k=>p.car?.[k])].filter(Boolean);return v.length?v.join(' · '):(p.descr||'')};
 const numSort=(a,b)=>CATORD.indexOf(DEF[a.tipo]?.cat)-CATORD.indexOf(DEF[b.tipo]?.cat)||(parseInt(a.num)||9999)-(parseInt(b.num)||9999);
 const attivi=()=>D.presidi.filter(p=>p.stato!=='dismesso').sort(numSort);
 const prossima=p=>scad(p).filter(s=>s.due).sort((a,b)=>a.due-b.due)[0];
