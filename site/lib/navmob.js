@@ -22,7 +22,7 @@
 
   const st = document.createElement('style');
   st.textContent = `
-#nav .nic,#nav .nlb,#nav .nmore{display:none}
+#nav .nic,#nav .nlb,#nav .nmore,#nav>.mind{display:none}
 @media(max-width:760px){
  html{overflow-x:clip}
  body{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
@@ -32,15 +32,19 @@
  #nav>.ind{display:none!important}
  #nav>a,#nav>.nmore{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;padding:5px 2px 4px;border-radius:18px;border:0;background:none;font:inherit;font-size:11px;line-height:1.15;color:var(--mut);cursor:pointer;position:relative;-webkit-tap-highlight-color:transparent;transition:gap .3s,padding .3s}
  #nav>a.on,#nav>.nmore.on{color:var(--red)}
+ #nav>.mind{display:block;position:absolute;left:0;top:0;width:0;height:0;border-radius:14px;background:var(--red);box-shadow:0 6px 16px rgba(196,36,36,.35);z-index:0;pointer-events:none;opacity:0;will-change:transform}
+ #nav>.mind.an{transition:transform .55s cubic-bezier(.22,1,.36,1),width .45s cubic-bezier(.22,1,.36,1),height .35s,border-radius .35s,opacity .2s}
+ #nav>.nmore{z-index:1}
+ #nav>a.on .nic svg,#nav>.nmore.on .nic svg{stroke:#fff}
  #nav>a .tx{display:none}
  #nav .nic{display:grid;place-items:center;width:46px;height:28px;border-radius:14px;transition:background .25s,width .35s,height .35s}
- #nav>a.on .nic,#nav>.nmore.on .nic{background:rgba(196,36,36,.13)}
  #nav .nic svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
  #nav .nlb{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-height:14px;transition:opacity .2s,max-height .35s}
  #nav.mini{left:max(10px,calc(50% - 130px));right:max(10px,calc(50% - 130px));padding:4px;border-radius:22px}
  #nav.mini .nlb{opacity:0;max-height:0}
  #nav.mini>a,#nav.mini>.nmore{gap:0;padding:3px 0}
  #nav.mini .nic{width:40px;height:32px;border-radius:16px}
+ #nav.mini>.mind{border-radius:16px}
  #nav>a.xtra{display:none}
  #nav .nmore{display:flex}
  #nav .nb{position:absolute;top:0;left:calc(50% + 8px);margin:0;min-width:18px;height:18px;padding:0 5px;font-size:11px}
@@ -83,7 +87,25 @@
     } else if (links.length <= MAX && more) { more.remove(); more = null }
     stato();
   }
+  // bollino rosso che scorre sotto l'icona della sezione aperta
+  let ind, pos = null;
+  function sposta(anim) {
+    if (!nav || !matchMedia('(max-width:760px)').matches) return;
+    if (!ind || ind.parentElement !== nav) { ind = document.createElement('span'); ind.className = 'mind'; ind.setAttribute('aria-hidden', 'true'); nav.prepend(ind); pos = null }
+    const a = nav.querySelector(':scope>a.on:not(.xtra)') || (more && more.classList.contains('on') ? more : null);
+    const ic = a && a.querySelector('.nic'); if (!ic) { ind.style.opacity = '0'; pos = null; return }
+    const rn = nav.getBoundingClientRect(), r = ic.getBoundingClientRect();
+    const t = [r.left - rn.left, r.top - rn.top, r.width, r.height].map(v => Math.round(v * 10) / 10);
+    if (pos && pos.join() === t.join()) return;
+    ind.classList.toggle('an', !!(anim && pos) && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    ind.style.transform = `translate(${t[0]}px,${t[1]}px)`; ind.style.width = t[2] + 'px'; ind.style.height = t[3] + 'px'; ind.style.opacity = '1'; pos = t;
+  }
+  // durante il rimpicciolimento della barra il bollino segue l'icona
+  function segui(ms) { const fine = performance.now() + ms; const f = () => { sposta(false); if (performance.now() < fine) requestAnimationFrame(f) }; requestAnimationFrame(f) }
+  addEventListener('resize', () => sposta(false));
+  document.addEventListener('pointerdown', e => { const a = e.target.closest && e.target.closest('#nav>a'); if (a && !a.classList.contains('xtra')) { nav.querySelectorAll(':scope>a').forEach(x => x.classList.toggle('on', x === a)); if (more) more.classList.remove('on'); sposta(true) } }, true);
   function stato() {
+    requestAnimationFrame(() => sposta(true));
     if (!more) return;
     const xs = xtra();
     more.classList.toggle('on', xs.some(a => a.classList.contains('on')));
@@ -100,22 +122,25 @@
   function chiudi() { if (sheet) sheet.hidden = true; if (more) more.setAttribute('aria-expanded', 'false') }
   document.addEventListener('click', e => { if (sheet && !sheet.hidden && !sheet.contains(e.target)) chiudi() });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && sheet && !sheet.hidden) { chiudi(); more && more.focus() } });
-  addEventListener('hashchange', () => { chiudi(); nav && nav.classList.remove('mini') });
+  addEventListener('hashchange', () => { chiudi(); if (nav && nav.classList.contains('mini')) { nav.classList.remove('mini'); segui(450) } });
 
   // si rimpicciolisce scorrendo in giù, torna grande risalendo o in cima alla pagina
   let ultY = scrollY, rq = 0;
   addEventListener('scroll', () => {
     if (rq) return; rq = requestAnimationFrame(() => {
       rq = 0; if (!nav) return; const y = scrollY, d = y - ultY;
+      const m0 = nav.classList.contains('mini');
       if (y < 40) nav.classList.remove('mini');
       else if (d > 8) { nav.classList.add('mini'); chiudi() }
       else if (d < -8) nav.classList.remove('mini');
+      if (m0 !== nav.classList.contains('mini')) segui(450);
       if (Math.abs(d) > 8 || y < 40) ultY = y;
     });
   }, { passive: true });
 
   function avvia() {
     decora();
+    document.fonts && document.fonts.ready.then(() => { pos = null; sposta(false) });
     const n = document.getElementById('nav'); if (!n) return;
     let t = 0; new MutationObserver(() => { cancelAnimationFrame(t); t = requestAnimationFrame(decora) }).observe(n, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden'], characterData: true });
   }
