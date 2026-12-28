@@ -1,6 +1,6 @@
 # Tiene sveglio il progetto Supabase del piano gratuito.
 # Supabase mette in pausa i progetti gratuiti dopo 7 giorni senza attività:
-# ogni giorno questo controllo legge la tabella pubblica "sveglia". Non modifica nulla.
+# ogni giorno questo controllo scrive l'ora nella tabella pubblica "sveglia" e la rilegge. Non tocca altri dati.
 name: Supabase sveglia
 
 on:
@@ -25,9 +25,14 @@ jobs:
           KEY=$(grep -oE "SB_KEY *= *'[^']+'" site/lib/sb.js | head -1 | sed -E "s/.*'([^']+)'/\1/")
           test -n "$URL" && test -n "$KEY"
           for i in 1 2 3; do
-            code=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/sveglia?select=id&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
-            echo "Risposta di Supabase: $code"
-            [ "$code" = "200" ] && exit 0
+            # scrittura dell'ora dell'ultimo controllo (funzione sveglia_ping, vedi supabase/06_sveglia.sql)
+            code=$(curl -s -o /dev/null -w "%{http_code}" -X POST "$URL/rest/v1/rpc/sveglia_ping" -H "apikey: $KEY" -H "Authorization: Bearer $KEY" -H "Content-Type: application/json" -d '{}')
+            echo "Scrittura su Supabase: $code"
+            # più una lettura, come prima
+            code2=$(curl -s -o /dev/null -w "%{http_code}" "$URL/rest/v1/sveglia?select=id,ultimo&limit=1" -H "apikey: $KEY" -H "Authorization: Bearer $KEY")
+            echo "Lettura da Supabase: $code2"
+            [ "$code" = "200" ] && [ "$code2" = "200" ] && exit 0
+            [ "$code" = "404" ] && [ "$code2" = "200" ] && echo "Manca la funzione sveglia_ping: esegui supabase/06_sveglia.sql" && exit 0
             sleep 30
           done
           echo "Supabase non risponde: controlla che il progetto non sia in pausa." && exit 1
