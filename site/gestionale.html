@@ -86,6 +86,10 @@ main a{color:var(--ink)}main a:hover{color:var(--redt)}
 @media(max-width:600px){.tdbt{white-space:normal}.tdbt .b3{margin:3px 4px 3px 0}}
 .imp.ro .card:not(.rw) button{display:none}.imp.ro .card:not(.rw) input,.imp.ro .card:not(.rw) select,.imp.ro .card:not(.rw) textarea{pointer-events:none;opacity:.75}.imp.ro .card:not(.rw) [data-a]{cursor:default}.rolock{display:flex;align-items:center;gap:10px;margin:0 0 16px;padding:12px 14px;border-radius:12px;background:rgba(196,36,36,.07);color:var(--ink);font-size:15px}.rolock svg{width:20px;height:20px;flex:none;fill:none;stroke:var(--red);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 body.tec [data-a=art-new],body.tec [data-a=art-bulk],body.tec [data-a=cat-new],body.tec [data-a=cat-bulk],body.tec [data-a=cat-base],body.tec [data-a=cat-sost],body.tec [data-a=mag-demo],body.tec [data-a=mv][data-v=entrata],body.tec [data-a=mv][data-v=rettifica]{display:none!important}body.tec [data-a=cat-edit]{cursor:default}
+.ftog{display:none}
+@media(max-width:600px){.fcard:not(.open) .fbar>*:not(.fq),.fcard:not(.open) .tabs{display:none}.fcard:not(.open) .fbar{grid-template-columns:1fr}.ftog{all:unset;display:inline-flex;align-items:center;margin-top:10px;padding:8px 14px;border-radius:99px;border:1px dashed var(--line);font-size:14px;color:var(--ink);cursor:pointer}
+ .dlg .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.dlg .acts>.sp{display:none}.dlg .acts>button,.dlg .acts>a{width:100%;justify-content:center;text-align:center;box-sizing:border-box}.dlg .acts>.b{grid-column:1/-1;order:-1}.dlg .acts>:only-child{grid-column:1/-1}}
+@media(pointer:coarse){.lnk{padding:8px 2px;margin:-8px 0}}
 .lnk{all:unset;cursor:pointer;color:var(--red);text-decoration:underline;text-underline-offset:2px}.lnk:disabled{opacity:.5;cursor:default}.lnk:focus-visible{outline:2px solid var(--red);outline-offset:2px;border-radius:3px}
 .ftbox{display:inline-flex;align-items:center;gap:9px;padding:7px 14px 7px 10px;border-radius:999px;border:1.5px solid color-mix(in srgb,var(--vic) 55%,transparent);background:color-mix(in srgb,var(--vic) 9%,var(--card));color:var(--vic);font-size:14.5px;font-weight:500;cursor:pointer;user-select:none;transition:background .15s,border-color .15s,color .15s}.ftbox small{font-weight:400;opacity:.8;margin-left:4px;font-size:12.5px}.ftbox input{position:absolute;opacity:0;width:1px;height:1px}.ftk{width:18px;height:18px;border-radius:6px;border:1.5px solid currentColor;display:grid;place-items:center;flex:none;background:var(--card)}.ftbox:has(input:checked){border-color:var(--ok);background:var(--ok);color:#fff}.ftbox:has(input:checked) .ftk{background:#fff;border-color:#fff}.ftbox:has(input:checked) .ftk::after{content:'';width:9px;height:5px;border-left:2px solid var(--ok);border-bottom:2px solid var(--ok);transform:rotate(-45deg) translate(1px,-1px)}.ftbox:has(input:focus-visible){outline:2px solid var(--red);outline-offset:2px}
 .fattchk{display:flex;gap:10px;align-items:flex-start;width:100%;background:var(--bg);border-radius:14px;padding:12px 14px;margin:0 0 10px;cursor:pointer}.fattchk input{margin-top:3px;width:18px;height:18px;accent-color:var(--red);flex:none}.fattchk small{display:block;color:var(--mut);font-size:13px;margin-top:2px}
@@ -256,7 +260,7 @@ select:disabled{opacity:.55;cursor:default}
 @keyframes selin{from{opacity:0;transform:translateY(-4px) scale(.98)}}
 </style>
 <div id="modal"></div><div id="modal2"></div><div id="toast" role="status"></div><div id="tip" role="tooltip"></div>
-<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(t&&t.rows[0]&&t.rows[0].cells[i]?.textContent)||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;const t=c.closest('table');c.dataset.l=(()=>{const h=t&&t.rows[0]&&t.rows[0].cells[i];if(!h)return '';const k=h.cloneNode(true);k.querySelectorAll('[aria-hidden]').forEach(x=>x.remove());return k.textContent.trim()})()}}).observe(document,{childList:true,subtree:true})</script>
 
 <script>
 {
@@ -307,6 +311,7 @@ const RANK={ok:0,nd:1,vic:2,sc:3,fs:4};
 const TIPI_INT=['Controllo periodico semestrale','Revisione programmata','Collaudo','Manutenzione straordinaria','Controllo iniziale / installazione'];
 
 let db=null,user=null,dl=null,mode='attesa',timer=null,presDone=false,NSUB=99;
+let fOpen=false;
 const S={clienti:{},presidi:{},interventi:{},agenda:{},utenti:{},ruoli:{},per:{},articoli:{},catalogo:{},movimenti:{},fornitori:{},marche:{},num:{lettere:true},richieste:{},_profili:{},sedi:{},firme:{},rspp:{}};
 const NAMES={},asked=new Set(),got=new Set();
 let me={id:null,owner:false,edit:false},vista=null,pending=false;
@@ -370,7 +375,7 @@ function fieldH(f,v){if(f.t==='sez')return `<h4 class="fsez">${esc(f.l)}</h4>`;
  return `<label class="fl${f.half?' half':''}" for="${id}"><span>${esc(f.l)}${f.req?'&nbsp;*':''}</span>${i}${f.ateco?`<datalist id="dl_ateco">${atecoOpts()}</datalist>`:''}</label>`}
 function form(title,fields,vals,onOK,opt={}){
  $('#modal').innerHTML=`<div class="ov" id="ov"><form class="dlg${opt.wide?' wide':''}" id="dlg" role="dialog" aria-modal="true"><h3>${esc(title)}</h3>${opt.pre||''}${fields.map(f=>fieldH(f,vals[f.k])).join('')}<div class="acts">${opt.del?'<button type="button" class="b3 danger" id="dlgDel">Elimina</button>':''}<span class="sp"></span><button type="button" class="b2" id="dlgX">Annulla</button><button class="b">${esc(opt.ok||'Salva')}</button></div></form></div>`;
- const F=$('#dlg');setTimeout(()=>F.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),0);
+ const F=$('#dlg');if(!(matchMedia('(pointer:coarse)').matches||matchMedia('(hover:none)').matches||navigator.maxTouchPoints>0))setTimeout(()=>F.querySelector('input:not([type=checkbox]),select,textarea')?.focus(),0);
  // campi firma: carica / togli l'immagine
  const fBox=(k,v)=>{F.elements[k].value=v||'';F.querySelector(`[data-fbox="${k}"]`).innerHTML=`${v?`<img src="${v}" alt="Firma">`:'<span class="mut">Nessuna firma</span>'}<button type="button" class="b3" data-fup="${k}">${v?'Cambia firma':'Carica firma (PNG)'}</button>${v?`<button type="button" class="b3" data-fdel="${k}">Togli</button>`:''}`};
  F.addEventListener('click',e=>{const u=e.target.closest('[data-fup]'),d=e.target.closest('[data-fdel]');
@@ -429,7 +434,7 @@ function render(){
  MAIN.innerHTML=base==='cliente'?(blk?conSede(()=>vCliente(v.slice(8))):vCliente(v.slice(8))):(fil||blk)?conSede(VIEWS[vb]):VIEWS[vb]();
  document.body.classList.toggle('tec',tecSolo());
  {const ro=MAIN.querySelector('.imp.ro');if(ro)ro.querySelectorAll('input,select,textarea,button').forEach(x=>{if(x.closest('.rw'))return;x.disabled=true;x.tabIndex=-1})}
- if(fil){const h=MAIN.querySelector(':scope>.head');if(h)h.insertAdjacentHTML('afterend',sedeBar());else MAIN.insertAdjacentHTML('afterbegin',sedeBar())}
+ if(fil){const h=MAIN.querySelector(':scope>.head')||MAIN.querySelector(':scope>.viz>.head');if(h)h.insertAdjacentHTML('afterend',sedeBar());else MAIN.insertAdjacentHTML('afterbegin',sedeBar())}
  MAIN.querySelectorAll('[data-seg]').forEach(c=>segTo(c,c.querySelector(':scope>button.on')));
  {const lab=(NAV[role()].find(([k])=>k===base)||[,''])[1];document.title=(base==='cliente'?(cliN(v.slice(8))||'Cliente')+' · Clienti':base==='rapportino'?(R&&R.editId?'Modifica rapportino':'Nuovo rapportino')+' · Rapportini':lab||(base==='account'?'Il mio account':'Antincendio'))+' · Sicurtech'}
  {const h=MAIN.querySelector('.head h1');if(h){const lab=(NAV[role()].find(([k])=>k===base||(k==='clienti'&&base==='cliente')||(k==='interventi'&&base==='rapportino'))||[,''])[1];const e=`<div class="eyb2">Sicurtech <i></i> ${esc(lab||(base==='account'?'Account':'Antincendio'))}</div>`;if(h.parentElement.classList.contains('head')){const d=document.createElement('div');h.replaceWith(d);d.innerHTML=e;d.appendChild(h)}else h.insertAdjacentHTML('beforebegin',e)}}
@@ -608,13 +613,14 @@ function vInterventi(){const all=Object.entries(S.interventi).filter(([,i])=>uff
  const QP=[['mese','Questo mese',mStart,t],['3m','Ultimi 3 mesi',m3,t],['anno',"Quest'anno",y+'-01-01',y+'-12-31'],['prec','Anno scorso',(y-1)+'-01-01',(y-1)+'-12-31']];
  if(!all.length)return `<div class="head"><div><h1>${uff()?'Rapportini':'I miei rapportini'}</h1></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>${inCorso()}<div class="card"><p class="empty">Nessun rapportino registrato.</p></div>`;
  return `<div class="head"><div><h1>${uff()?'Rapportini':'I miei rapportini'}</h1><p class="mut">${act?`${l.length} di ${all.length} rapportini`:`${all.length} rapportini`}</p></div><span class="sp"></span><button class="b" data-a="rapp">Nuovo rapportino</button></div>${inCorso()}
- <div class="card"><div class="fbar"><label class="fl fi fq" for="qi"><span>Cerca</span><input id="qi" type="search" value="${esc(fI.q)}" placeholder="Cliente, indirizzo, matricola, note…"></label>
+ <div class="card fcard${fOpen?' open':''}"><div class="fbar"><label class="fl fi fq" for="qi"><span>Cerca</span><input id="qi" type="search" value="${esc(fI.q)}" placeholder="Cliente, indirizzo, matricola, note…"></label>
  ${sel('cli','Cliente',[['','Tutti i clienti'],...cliOpts()])}
  ${uff()?sel('tec','Tecnico',[['','Tutti i tecnici'],...tecOpts()]):''}
  ${sel('tipo','Tipo di intervento',[['','Tutti i tipi'],...TIPI_INT.map(x=>[x,x])])}
  ${sel('esito','Esito',[['','Tutti gli esiti'],['nc','Con non conformità'],['so','Con sostituzioni'],['ok','Tutti conformi']])}
  ${sel('mail','Mail al cliente',[['','Tutte'],['si','Inviata'],['no','Non inviata']])}${sel('fatt','Fattura',[['','Tutte'],['no','Da inviare'],['si','Inviata']])}
  <label class="fl fi" for="fi_da"><span>Dal</span><input id="fi_da" type="date" data-fi="da" value="${esc(fI.da)}"></label><label class="fl fi" for="fi_a"><span>Al</span><input id="fi_a" type="date" data-fi="a" value="${esc(fI.a)}"></label></div>
+ ${(()=>{const n=['cli','tec','tipo','esito','mail','fatt','da','a'].filter(k=>fI[k]).length;return `<button class="ftog" data-a="fi-tog" aria-expanded="${fOpen}">${fOpen?'Meno filtri':'Altri filtri'}${n?` · ${n} attiv${n===1?'o':'i'}`:''}</button>`})()}
  <div class="tabs" style="margin:12px 0 0;align-items:center">${QP.map(([k,lab,d,a])=>`<button data-a="fi-per" data-id="${k}" data-d="${d}" data-e="${a}" class="${fI.da===d&&fI.a===a?'on':''}">${lab}</button>`).join('')}<span class="sp"></span>${act?`<button data-a="fi-reset">Togli i filtri (${act})</button>`:''}</div></div>
  
  <div class="card">${l.length?intTable(l.slice(0,intLim),true)+(l.length>intLim?`<div style="text-align:center;margin-top:14px"><button class="b2" data-a="fi-more">Mostra altri ${Math.min(50,l.length-intLim)} (${l.length-intLim} rimanenti)</button></div>`:''):'<p class="empty">Nessun rapportino con questi filtri.</p>'}</div>`}
@@ -1564,10 +1570,10 @@ function mvForm(aid,tipo){if(!Object.keys(S.catalogo).length)return toast('Aggiu
  const cat0=aid?(aid.startsWith('k:')?S.catalogo[aid.slice(2)]?.cat:catOf(S.articoli[aid])):(CATM.includes(fMag)&&magView==='giac'?fMag:fCatK!=='tutti'&&magView==='cat'?fCatK:'');
  const ql=t=>t==='rettifica'?'Quantità contata a magazzino':'Quantità';
  form(MVT[tipo]||'Movimento',[{k:'sede',l:'Magazzino',t:'select',opts:(sedeBloccata()?[sedeBloccata()]:SEDI).map(x=>[x,'Magazzino di '+x]),half:1},{k:'mcat',l:'Categoria',t:'select',opts:[['','Tutte le categorie'],...CATM.map(c=>[c,c])],half:1},{k:'articoloId',l:'Articolo',t:'select',opts:[['','']],req:1},
-  {k:'mtipo',l:'Movimento',t:'select',opts:[['entrata','Entrata'],['uscita','Uscita'],['rettifica','Rettifica inventario']],half:1},{k:'qta',l:ql(tipo),t:'number',step:'any',req:1,half:1},
+  {k:'mtipo',l:'Movimento',t:'select',opts:tecSolo()?[['uscita','Uscita']]:[['entrata','Entrata'],['uscita','Uscita'],['rettifica','Rettifica inventario']],half:1},{k:'qta',l:ql(tipo),t:'number',step:'any',req:1,half:1},
   {k:'data',l:'Data',t:'date',req:1,half:1},{k:'causale',l:'Causale',list:CAUS,half:1}],
   {sede:magSede(),mcat:cat0||'',articoloId:aid||'',mtipo:tipo,data:today(),causale:tipo==='entrata'?'Acquisto da fornitore':tipo==='uscita'?'Uso in manutenzione':'Conteggio inventario'},
-  async v=>{if(v.articoloId.startsWith('k:')){const kid=v.articoloId.slice(2),x=S.catalogo[kid];if(!x)return toast('Articolo del catalogo non trovato');
+  async v=>{if(tecSolo()&&v.mtipo!=='uscita')return toast('Solo l’amministrazione può caricare articoli in magazzino');if(v.articoloId.startsWith('k:')){const kid=v.articoloId.slice(2),x=S.catalogo[kid];if(!x)return toast('Articolo del catalogo non trovato');
     const gia=catLinked()[kid];if(gia)v.articoloId=gia;else if(v.mtipo!=='entrata')return toast('Questo articolo non è ancora nel magazzino: registra prima un’entrata');
     else{const nid=uid();await put('articoli',nid,{nome:x.nome,codice:x.codice||'',cat:x.cat,catId:kid,um:x.um||'pz',fornitoreId:x.fornitoreId||'',note:''});v.articoloId=nid}}
    const sd=SEDI.includes(v.sede)?v.sede:magSede(),q=pq(v.qta),g=giac(sd)[v.articoloId]||0,a=S.articoli[v.articoloId];
@@ -1647,7 +1653,7 @@ document.addEventListener('click',async e=>{const t=e.target.closest('[data-a]')
  else if(a==='per-save'){const tp={};document.querySelectorAll('.per').forEach(i=>{const v=parseInt(i.value);if(v>0&&v!==DEF[i.dataset.k][i.dataset.o])(tp[i.dataset.k]=tp[i.dataset.k]||{})[i.dataset.o]=v});
   if(mode==='db'){try{await db.doc('impostazioni/periodicita').set({tipi:tp});toast('Periodicità salvate')}catch(err){toast(errMsg(err))}}else{S.per=tp;toast('Periodicità salvate');render()}}
  else if(a==='per-reset'){if(await ask('Ripristinare le periodicità iniziali?','Ripristina')){if(mode==='db'){try{await db.doc('impostazioni/periodicita').set({tipi:{}})}catch(err){toast(errMsg(err))}}else{S.per={};render()}}}
- else if(a==='mag-cat'){fMag=id;render()}else if(a==='art-sede'){setMagSede(t.dataset.v);artDetail(id)}else if(a==='mag-sede'){setMagSede(id);fMag='tutti';render()}else if(a==='mag-riord'){const l=daRiordinare();if(l[0])setMagSede(l[0][3]);fMag=l.some(([,x,q,sd])=>q<=0&&sd===magSede())?'_esauriti':'_sotto';magView='giac';location.hash='#magazzino';render()}else if(a==='mag-view'){magView=id;render()}else if(a==='catk-cat'){fCatK=id;render()}else if(a==='cat-new')catForm();else if(a==='cat-edit')catForm(id);else if(a==='cat-bulk')catBulk();else if(a==='cat-base')catBase();else if(a==='mag-demo')magDemoDel();else if(a==='cat-sost')catSostituisci();else if(a==='art-new')artForm();else if(a==='art-bulk')bulkForm();else if(a==='fo-new'||a==='fo-edit')foForm(id);else if(a==='ma-new'||a==='ma-edit')maForm(id);else if(a==='art-edit'){close();artForm(id)}else if(a==='art')artDetail(id);else if(a==='mv'){close();mvForm(id,t.dataset.v)}else if(a==='mv-del')mvDel(id);else if(a==='mag-csv')magCsv();
+ else if(a==='mag-cat'){fMag=id;render()}else if(a==='art-sede'){setMagSede(t.dataset.v);artDetail(id)}else if(a==='mag-sede'){setMagSede(id);fMag='tutti';render()}else if(a==='mag-riord'){const l=daRiordinare();if(l[0])setMagSede(l[0][3]);fMag=l.some(([,x,q,sd])=>q<=0&&sd===magSede())?'_esauriti':'_sotto';magView='giac';location.hash='#magazzino';render()}else if(a==='mag-view'){magView=id;render()}else if(a==='catk-cat'){fCatK=id;render()}else if(a==='cat-new')catForm();else if(a==='cat-edit')catForm(id);else if(a==='cat-bulk')catBulk();else if(a==='cat-base')catBase();else if(a==='fi-tog'){fOpen=!fOpen;render()}else if(a==='mag-demo')magDemoDel();else if(a==='cat-sost')catSostituisci();else if(a==='art-new')artForm();else if(a==='art-bulk')bulkForm();else if(a==='fo-new'||a==='fo-edit')foForm(id);else if(a==='ma-new'||a==='ma-edit')maForm(id);else if(a==='art-edit'){close();artForm(id)}else if(a==='art')artDetail(id);else if(a==='mv'){close();mvForm(id,t.dataset.v)}else if(a==='mv-del')mvDel(id);else if(a==='mag-csv')magCsv();
  else if(a==='demo-load')demoLoad();else if(a==='demo-del')demoDel()});
 document.addEventListener('change',e=>{const t=e.target;if(t.closest&&t.closest('.imp.ro')&&!t.closest('.rw'))return;
  if(t.dataset.fi){fI[t.dataset.fi]=t.value;intLim=50;t.blur();render();return}
