@@ -15,6 +15,7 @@ html{scrollbar-gutter:stable}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:16px/1.55 Jost,system-ui,sans-serif;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px 16px;position:relative;overflow-x:hidden}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:radial-gradient(600px 420px at 50% 0%,light-dark(rgba(196,36,36,.13),rgba(196,36,36,.22)),transparent 70%),radial-gradient(520px 380px at 50% 100%,light-dark(rgba(196,36,36,.07),rgba(196,36,36,.12)),transparent 70%)}
+.box::before{content:"";position:absolute;left:50%;top:0;width:96px;height:5px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:var(--red)}
 body::after{content:"";position:fixed;top:0;left:0;right:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;opacity:.5;background-image:radial-gradient(light-dark(rgba(27,27,29,.10),rgba(255,255,255,.08)) 1px,transparent 1.2px);background-size:22px 22px;-webkit-mask-image:radial-gradient(ellipse at center,#000 10%,transparent 70%);mask-image:radial-gradient(ellipse at center,#000 10%,transparent 70%)}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 .box{width:min(440px,100%);background:var(--card);border-radius:30px;box-shadow:var(--sh);padding:42px 38px 30px;position:relative;overflow:hidden;text-align:center;animation:in .5s cubic-bezier(.22,1,.36,1)}
